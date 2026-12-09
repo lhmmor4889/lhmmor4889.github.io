@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #FFFFFF;
+  --text-primary: #111827;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent-teal: #0F766E;
+  --accent-deep: #115E59;
+  --surface-neutral: #F8FAFC;
+  --surface-mint: #F0FDFA;
+  --surface-mint-soft: #CCFBF1;
+  --border-line: #E2E8F0;
+  --cat-fitif: #0F766E;
+  --cat-yuzenzaro: #0369A1;
+  --cat-engineering: #475569;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+    line-height: 1.65;
+    word-break: keep-all;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--surface-mint-soft);
+    color: var(--text-primary);
+  }
+}
+
+.font-mono-meta {
+  font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Modal scrollbars */
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 999px;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
+
+/* Markdown 본문 스타일 */
+.md-body h2 {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 1.6rem 0 0.7rem;
+  letter-spacing: -0.02em;
+}
+.md-body h3 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--accent-deep);
+  margin: 1.25rem 0 0.5rem;
+}
+.md-body p {
+  font-size: 0.96rem;
+  color: var(--text-secondary);
+  margin: 0 0 0.9rem;
+  line-height: 1.82;
+}
+.md-body ul,
+.md-body ol {
+  margin: 0 0 1rem;
+  padding-left: 1.3rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+.md-body ul {
+  list-style: disc;
+}
+.md-body ol {
+  list-style: decimal;
+}
+.md-body li {
+  margin: 0.4rem 0;
+  line-height: 1.72;
+}
+.md-body strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.md-body code {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.85rem;
+  background: var(--surface-neutral);
+  border: 1px solid var(--border-line);
+  padding: 0.12rem 0.4rem;
+  border-radius: 5px;
+  color: var(--accent-deep);
+}
+.md-body blockquote {
+  margin: 1.1rem 0;
+  padding: 0.85rem 1.1rem;
+  background: var(--surface-mint);
+  border-left: 3.5px solid var(--accent-teal);
+  border-radius: 0 10px 10px 0;
+  color: var(--text-primary);
+  font-size: 0.94rem;
+}
