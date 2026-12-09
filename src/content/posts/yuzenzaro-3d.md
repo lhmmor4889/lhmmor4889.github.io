@@ -3,6 +3,7 @@ id: yuzenzaro-3d
 title: 유전자로 — 24개 SNP 원문 팩트체크와 3D DNA 역유전체 웹앱
 date: 2026-10-28
 category: 유전자로
+genre: bioinfo
 tags: [React, Three.js, FastAPI, SNP검증, B2C웹앱]
 links: [dev-workflow, fitif-service]
 metric: 24 SNPs 원문 검증

@@ -112,8 +112,6 @@ export function App() {
               posts={visiblePosts}
               activeIndex={activeIndex}
               onChangeIndex={setActiveIndex}
-              onOpenPost={setModalPost}
-              isModalOpen={Boolean(modalPost)}
               isCurateMode={isCurateMode && !urlScope.isLocked}
               selectedIds={selectedIdSet}
               onToggleSelect={handleToggleSelect}
@@ -161,7 +159,7 @@ export function App() {
       <NodeDetailModal
         post={modalPost}
         allPosts={visiblePosts}
-        useLayoutTransition={viewMode === 'timeline'}
+        useLayoutTransition={false}
         onClose={() => setModalPost(null)}
         onSelectRelated={handleSelectRelated}
       />

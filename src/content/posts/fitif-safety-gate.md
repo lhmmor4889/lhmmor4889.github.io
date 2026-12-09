@@ -3,6 +3,7 @@ id: fitif-safety-gate
 title: PatchTST 시계열 예측과 일시적 Dip 오경보 보정 (임상 안전 게이트)
 date: 2026-11-18
 category: FITIF
+genre: health
 tags: [PyTorch, PatchTST, SHAP, KDIGO, 트러블슈팅]
 links: [fitif-stats, fitif-service, dev-workflow]
 metric: AUROC 0.8049 · Dip 238건 보정

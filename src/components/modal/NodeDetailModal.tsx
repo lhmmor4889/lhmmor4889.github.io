@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ArrowRight, Calendar, Link2, X } from 'lucide-react';
-import { CATEGORY_COLOR } from '../../lib/markdown';
+import { GENRE_META } from '../../lib/markdown';
 import type { PostNode } from '../../types/node';
 
 interface NodeDetailModalProps {
@@ -96,13 +96,13 @@ export function NodeDetailModal({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className="h-2.5 w-2.5 rounded-full"
-                    style={{ backgroundColor: CATEGORY_COLOR[post.category] }}
+                    style={{ backgroundColor: GENRE_META[post.genre].ink }}
                   />
                   <span
-                    className="font-mono-meta text-[11.5px] font-semibold uppercase"
-                    style={{ color: CATEGORY_COLOR[post.category] }}
+                    className="text-[11.5px] font-bold"
+                    style={{ color: GENRE_META[post.genre].ink }}
                   >
-                    {post.category}
+                    {GENRE_META[post.genre].index} {GENRE_META[post.genre].label}
                   </span>
                   <span className="text-[#CBD5E1]">·</span>
                   <span className="font-mono-meta inline-flex items-center gap-1 text-[11.5px] text-[#475569]">
@@ -191,7 +191,7 @@ export function NodeDetailModal({
                     >
                       <span
                         className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: CATEGORY_COLOR[target.category] }}
+                        style={{ backgroundColor: GENRE_META[target.genre].ink }}
                       />
                       <span className="max-w-[220px] truncate">{target.title}</span>
                       <ArrowRight className="h-3.5 w-3.5 shrink-0" />

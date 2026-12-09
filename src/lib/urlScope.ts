@@ -44,11 +44,10 @@ export function filterPostsByScope(
     return allPosts;
   }
 
+  // 잠금 링크의 id가 하나도 맞지 않으면 전체 노드로 되돌리지 않고 빈 목록을 반환
+  // (잠금 열람자에게 선택되지 않은 노드가 새어 나가지 않도록)
   const allowedSet = new Set(nodeIds);
   const filtered = allPosts.filter((post) => allowedSet.has(post.id));
-  if (filtered.length === 0) {
-    return allPosts;
-  }
 
   // 스코프 밖의 끊어진 링크는 정리해 외부 열람자에게 닫힌 그래프만 노출
   const validIds = new Set(filtered.map((p) => p.id));

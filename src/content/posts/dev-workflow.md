@@ -3,6 +3,7 @@ id: dev-workflow
 title: AI 협업 개발과 도메인 교차검증 — SPEC 기반 빌드 워크플로우
 date: 2026-12-08
 category: Engineering
+genre: health
 tags: [SPEC명세, AI협업, 데이터검증, 아키텍처]
 links: [fitif-stats, fitif-safety-gate, yuzenzaro-3d]
 metric: 원문·코드 전수 교차검증

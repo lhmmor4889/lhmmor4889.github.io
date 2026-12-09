@@ -3,6 +3,7 @@ id: fitif-stats
 title: 23,349행 사전 통계 검증과 9대 신장 대사부하 피처 설계
 date: 2026-10-12
 category: FITIF
+genre: health
 tags: [R통계, Python, LMM, VIF, 피처엔지니어링]
 links: [fitif-problem, fitif-safety-gate, dev-workflow]
 metric: p < 0.001 · 칼륨 OR 2.65

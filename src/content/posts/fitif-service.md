@@ -3,6 +3,7 @@ id: fitif-service
 title: 식약처 DUR · KDIGO 맞춤 한식 엔진과 B2C 화면 E2E 연동
 date: 2026-12-02
 category: FITIF
+genre: health
 tags: [FastAPI, PostgreSQL, React, DUR, 맞춤식단]
 links: [fitif-problem, fitif-safety-gate, yuzenzaro-3d]
 metric: 5개 핵심 화면 E2E 완료

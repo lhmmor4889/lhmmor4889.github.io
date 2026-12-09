@@ -14,6 +14,43 @@
   --cat-fitif: #0F766E;
   --cat-yuzenzaro: #0369A1;
   --cat-engineering: #475569;
+
+  /* 다크 동적 무대 (마인드맵 캔버스 · 타임라인 캐스케이드 전용) */
+  --stage-bg: #0F172A;
+  --stage-surface: #16223A;
+  --stage-line: rgba(148, 163, 184, 0.22);
+  --stage-text: #E2E8F0;
+  --stage-muted: #94A3B8;
+  --stage-accent: #5EEAD4;
+}
+
+.stage-canvas {
+  background-color: var(--stage-bg);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+  background-size: 26px 26px;
+  color: var(--stage-text);
+}
+
+.stage-glass {
+  background-color: rgba(15, 23, 42, 0.82);
+  border: 1px solid var(--stage-line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* 캐스케이드 곡선 화살표의 흐름 애니메이션 */
+@keyframes cascade-flow {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.cascade-flow {
+  animation: cascade-flow 1.1s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cascade-flow {
+    animation: none;
+  }
 }
 
 @layer base {

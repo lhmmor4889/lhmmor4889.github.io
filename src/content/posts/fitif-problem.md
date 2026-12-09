@@ -3,6 +3,7 @@ id: fitif-problem
 title: 외래 공백기 당뇨·신장 합병증 문제 정의와 3대 코호트 통합
 date: 2026-09-15
 category: FITIF
+genre: health
 tags: [문제정의, 당뇨병성신증, 코호트정제, B2C기획]
 links: [fitif-stats, fitif-service]
 metric: 3대 코호트 · 23,349행
