@@ -31,8 +31,8 @@ interface Pose {
 
 // NOW는 z=0(원근 배율 1.0)에 둬서 글자가 리샘플링되지 않고 선명하게 렌더되도록 함
 const POSE_NOW: Pose = { x: -10, y: 0, z: 0, rotateY: 0, scale: 1, opacity: 1, blur: 0 };
-const POSE_NEXT: Pose = { x: 26, y: 95, z: -320, rotateY: -14, scale: 0.68, opacity: 0.58, blur: 0.6 };
-const POSE_PREV: Pose = { x: 26, y: -95, z: -320, rotateY: -14, scale: 0.68, opacity: 0.38, blur: 0.8 };
+const POSE_NEXT: Pose = { x: 26, y: 102, z: -320, rotateY: -14, scale: 0.68, opacity: 0.58, blur: 0.6 };
+const POSE_PREV: Pose = { x: 26, y: -102, z: -320, rotateY: -14, scale: 0.68, opacity: 0.38, blur: 0.8 };
 // 무대 밖(숨김) 대기 자리: 같은 C자 궤도를 더 깊은 안쪽으로 연장
 const POSE_BEFORE_PREV: Pose = { x: 46, y: -150, z: -520, rotateY: -22, scale: 0.5, opacity: 0, blur: 1.5 };
 const POSE_AFTER_NEXT: Pose = { x: 46, y: 150, z: -520, rotateY: -22, scale: 0.5, opacity: 0, blur: 1.5 };
