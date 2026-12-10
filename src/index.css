@@ -1,56 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #FFFFFF;
-  --text-primary: #111827;
-  --text-secondary: #475569;
-  --text-muted: #64748B;
-  --accent-teal: #0F766E;
-  --accent-deep: #115E59;
-  --surface-neutral: #F8FAFC;
-  --surface-mint: #F0FDFA;
-  --surface-mint-soft: #CCFBF1;
-  --border-line: #E2E8F0;
-  --cat-fitif: #0F766E;
-  --cat-yuzenzaro: #0369A1;
-  --cat-engineering: #475569;
-
-  /* 다크 동적 무대 (마인드맵 캔버스 · 타임라인 캐스케이드 전용) */
-  --stage-bg: #0F172A;
-  --stage-surface: #16223A;
-  --stage-line: rgba(148, 163, 184, 0.22);
-  --stage-text: #E2E8F0;
-  --stage-muted: #94A3B8;
-  --stage-accent: #5EEAD4;
-}
-
-.stage-canvas {
-  background-color: var(--stage-bg);
-  background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
-  background-size: 26px 26px;
-  color: var(--stage-text);
-}
-
-.stage-glass {
-  background-color: rgba(15, 23, 42, 0.82);
-  border: 1px solid var(--stage-line);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-/* 캐스케이드 곡선 화살표의 흐름 애니메이션 */
-@keyframes cascade-flow {
-  to {
-    stroke-dashoffset: -20;
-  }
-}
-.cascade-flow {
-  animation: cascade-flow 1.1s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .cascade-flow {
-    animation: none;
-  }
+  --bg: #F7F7F5;
+  --ink: #111214;
+  --ink-soft: #3F434A;
+  --muted: #6B6F76;
+  --line: #E4E4DF;
+  --cobalt: #2549E8;
+  --teal: #0F766E;
+  --mint: #F0FDFA;
 }
 
 @layer base {
@@ -58,18 +16,19 @@
   body {
     margin: 0;
     padding: 0;
-    background-color: var(--bg-canvas);
-    color: var(--text-primary);
+    height: 100%;
+    background-color: var(--bg);
+    color: var(--ink);
     font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
-    line-height: 1.65;
+    line-height: 1.6;
     word-break: keep-all;
-    overflow-x: hidden;
+    overflow: hidden;
     -webkit-font-smoothing: antialiased;
   }
 
   ::selection {
-    background-color: var(--surface-mint-soft);
-    color: var(--text-primary);
+    background-color: #DCE4FF;
+    color: var(--ink);
   }
 }
 
@@ -77,47 +36,71 @@
   font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Modal scrollbars */
-.custom-scroll::-webkit-scrollbar {
-  width: 6px;
+/* ── 3D 스택 카드 ─────────────────────────────────────────── */
+.stack-card {
+  container-type: inline-size;
+  transform-origin: 50% 0%;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  box-shadow:
+    0 -22px 44px -30px rgba(17, 18, 20, 0.55),
+    0 12px 32px -20px rgba(17, 18, 20, 0.35);
+  transition: box-shadow 0.4s ease;
 }
-.custom-scroll::-webkit-scrollbar-track {
-  background: transparent;
+.stack-card[data-active='1'] {
+  box-shadow:
+    0 -22px 44px -30px rgba(17, 18, 20, 0.45),
+    0 36px 70px -28px rgba(17, 18, 20, 0.5);
 }
-.custom-scroll::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 999px;
+.stack-card:focus-visible {
+  outline: 3px solid var(--cobalt);
+  outline-offset: 4px;
 }
-.custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+@media (pointer: fine) {
+  .stack-card {
+    cursor: none;
+  }
 }
 
-/* Markdown 본문 스타일 */
+/* ── 상세 드로어 스크롤바 ─────────────────────────────────── */
+.drawer-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #CFCFC9 transparent;
+}
+.drawer-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.drawer-scroll::-webkit-scrollbar-thumb {
+  background: #CFCFC9;
+  border-radius: 999px;
+}
+
+/* ── Markdown 본문 ───────────────────────────────────────── */
 .md-body h2 {
-  font-size: 1.18rem;
+  font-size: 1.36rem;
   font-weight: 800;
-  color: var(--text-primary);
-  margin: 1.6rem 0 0.7rem;
+  color: var(--ink);
+  margin: 2.4rem 0 0.9rem;
   letter-spacing: -0.02em;
 }
 .md-body h3 {
-  font-size: 1.02rem;
+  font-size: 1.12rem;
   font-weight: 700;
-  color: var(--accent-deep);
-  margin: 1.25rem 0 0.5rem;
+  color: var(--ink);
+  margin: 1.6rem 0 0.6rem;
 }
 .md-body p {
-  font-size: 0.96rem;
-  color: var(--text-secondary);
-  margin: 0 0 0.9rem;
-  line-height: 1.82;
+  font-size: 1.06rem;
+  color: var(--ink-soft);
+  margin: 0 0 1.05rem;
+  line-height: 1.85;
 }
 .md-body ul,
 .md-body ol {
   margin: 0 0 1rem;
   padding-left: 1.3rem;
-  color: var(--text-secondary);
-  font-size: 0.95rem;
+  color: var(--ink-soft);
+  font-size: 1.04rem;
 }
 .md-body ul {
   list-style: disc;
@@ -126,28 +109,38 @@
   list-style: decimal;
 }
 .md-body li {
-  margin: 0.4rem 0;
-  line-height: 1.72;
+  margin: 0.5rem 0;
+  line-height: 1.8;
 }
 .md-body strong {
-  color: var(--text-primary);
+  color: var(--ink);
   font-weight: 700;
 }
 .md-body code {
   font-family: 'DM Mono', monospace;
-  font-size: 0.85rem;
-  background: var(--surface-neutral);
-  border: 1px solid var(--border-line);
-  padding: 0.12rem 0.4rem;
+  font-size: 0.9rem;
+  background: #F2F2EE;
+  border: 1px solid var(--line);
+  padding: 0.1rem 0.38rem;
   border-radius: 5px;
-  color: var(--accent-deep);
+  color: var(--ink);
 }
 .md-body blockquote {
   margin: 1.1rem 0;
-  padding: 0.85rem 1.1rem;
-  background: var(--surface-mint);
-  border-left: 3.5px solid var(--accent-teal);
-  border-radius: 0 10px 10px 0;
-  color: var(--text-primary);
-  font-size: 0.94rem;
+  padding: 1rem 1.3rem;
+  background: #EEF2FF;
+  border-left: 3px solid var(--cobalt);
+  border-radius: 0 12px 12px 0;
+  color: var(--ink);
+  font-size: 1.02rem;
+}
+.md-body blockquote p {
+  margin: 0;
+  color: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stack-card {
+    transition: none;
+  }
 }
