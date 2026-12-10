@@ -1,14 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import {
-  ArrowDownRight,
-  ArrowRight,
-  ArrowUpLeft,
-  Check,
-  Link2,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronUp, Link2 } from 'lucide-react';
 import { GENRE_META } from '../../lib/markdown';
 import type { PostNode } from '../../types/node';
 
@@ -21,18 +15,46 @@ interface TimelineViewProps {
   onToggleSelect: (id: string) => void;
 }
 
-interface Slot {
+/**
+ * 3D 궤도 위 카드 자세.
+ * x·y는 카드 자기 크기 기준 %, z는 px — CSS `translate3d(x%, y%, z) rotateY() scale()`와 1:1 대응.
+ */
+interface Pose {
   x: number;
   y: number;
-  h: number;
+  z: number;
+  rotateY: number;
+  scale: number;
   opacity: number;
+  blur: number;
 }
+
+const POSE_NOW: Pose = { x: -10, y: 0, z: 80, rotateY: 0, scale: 1, opacity: 1, blur: 0 };
+const POSE_NEXT: Pose = { x: 26, y: 82, z: -250, rotateY: -14, scale: 0.68, opacity: 0.58, blur: 0.6 };
+const POSE_PREV: Pose = { x: 26, y: -82, z: -250, rotateY: -14, scale: 0.68, opacity: 0.38, blur: 0.8 };
+// 무대 밖(숨김) 대기 자리: 같은 C자 궤도를 더 깊은 안쪽으로 연장
+const POSE_BEFORE_PREV: Pose = { x: 46, y: -150, z: -520, rotateY: -22, scale: 0.5, opacity: 0, blur: 1.5 };
+const POSE_AFTER_NEXT: Pose = { x: 46, y: 150, z: -520, rotateY: -22, scale: 0.5, opacity: 0, blur: 1.5 };
+
+function poseFor(offset: number): Pose {
+  if (offset <= -2) return POSE_BEFORE_PREV;
+  if (offset === -1) return POSE_PREV;
+  if (offset === 0) return POSE_NOW;
+  if (offset === 1) return POSE_NEXT;
+  return POSE_AFTER_NEXT;
+}
+
+const PERSPECTIVE = 950;
+const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)';
+const MOVE_MS = 550;
+/** C자 호를 만들기 위해 한 축만 먼저 도착시키는 빠른 축 시간 */
+const FAST_AXIS_MS = 320;
 
 const ACCENT = '#5EEAD4';
 const STAGE_MUTED = '#94A3B8';
 const STAGE_HEADER = 52;
 const STAGE_FOOTER = 64;
-const WHEEL_LOCK_MS = 380;
+const WHEEL_LOCK_MS = 420;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
@@ -42,60 +64,61 @@ function isTypingElement(el: Element | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
 }
 
+/** 외곽(X 이동) + 내부(Y·Z·회전·배율) 2단 transform. 합성 결과는 translate3d(x,y,z) rotateY scale */
+function outerTransform(p: Pose) {
+  return `translateX(${p.x}%)`;
+}
+function innerTransform(p: Pose) {
+  return `translate3d(0, ${p.y}%, ${p.z}px) rotateY(${p.rotateY}deg) scale(${p.scale})`;
+}
+
 /**
- * 무대 크기로부터 대각선 캐스케이드 슬롯을 계산한다.
- * 이전(좌상) ↘ 현재(중앙) ↘ 다음(우하), 그 바깥은 같은 대각선 연장선 위에서 투명 처리.
+ * 카드 로컬 좌표(lx, ly: 카드 중심 기준 px)를 원근 투영해 무대 2D 좌표로 변환.
+ * SVG 화살표를 실제 렌더된 카드 모서리에 정확히 붙이기 위해 CSS 행렬을 그대로 재현한다.
  */
-function computeCascade(w: number, h: number) {
-  const cardW = clamp(w * 0.64, 220, 340);
-  const areaTop = STAGE_HEADER;
-  const areaH = Math.max(320, h - STAGE_HEADER - STAGE_FOOTER);
-  const curH = clamp(areaH * 0.36, 170, 214);
-  const sideH = clamp(areaH * 0.22, 104, 128);
-  const gap = Math.max(18, (areaH - curH - sideH * 2) / 2);
-  const margin = Math.max(14, w * 0.05);
+function project(
+  pose: Pose,
+  lx: number,
+  ly: number,
+  card: { w: number; h: number },
+  origin: { x: number; y: number },
+) {
+  const r = (pose.rotateY * Math.PI) / 180;
+  const sx = lx * pose.scale;
+  const sy = ly * pose.scale;
+  const X = (pose.x / 100) * card.w + sx * Math.cos(r);
+  const Y = (pose.y / 100) * card.h + sy;
+  const Z = pose.z - sx * Math.sin(r);
+  const f = PERSPECTIVE / (PERSPECTIVE - Z);
+  return { x: origin.x + X * f, y: origin.y + Y * f };
+}
 
-  const prev: Slot = { x: margin, y: areaTop, h: sideH, opacity: 0.5 };
-  const cur: Slot = {
-    x: (w - cardW) / 2,
-    y: areaTop + sideH + gap,
-    h: curH,
-    opacity: 1,
+function computeOrbit(sceneW: number, sceneH: number) {
+  const card = {
+    w: clamp(sceneW * 0.58, 220, 320),
+    h: clamp(sceneH * 0.27, 150, 186),
   };
-  const next: Slot = {
-    x: w - cardW - margin,
-    y: cur.y + curH + gap,
-    h: sideH,
-    opacity: 0.8,
-  };
-  const dx = cur.x - prev.x;
-  const beforePrev: Slot = { x: prev.x - dx, y: prev.y - sideH - gap, h: sideH, opacity: 0 };
-  const afterNext: Slot = { x: next.x + dx, y: next.y + sideH + gap, h: sideH, opacity: 0 };
+  const origin = { x: sceneW / 2, y: sceneH / 2 };
 
-  const slotFor = (offset: number): Slot => {
-    if (offset <= -2) return beforePrev;
-    if (offset === -1) return prev;
-    if (offset === 0) return cur;
-    if (offset === 1) return next;
-    return afterNext;
-  };
+  // PREV(우상단) 좌측 변 → NOW 윗변: 왼쪽으로 빠져나와 아래로 꺾이는 C자 윗호
+  const s1 = project(POSE_PREV, -card.w / 2, -card.h * 0.12, card, origin);
+  const e1 = project(POSE_NOW, -card.w * 0.3, -card.h / 2, card, origin);
+  s1.x -= 6;
+  e1.y -= 9;
+  const upper = `M ${s1.x} ${s1.y} C ${s1.x - (s1.x - e1.x) * 0.7} ${s1.y}, ${e1.x} ${
+    e1.y - Math.max(10, (e1.y - s1.y) * 0.8)
+  }, ${e1.x} ${e1.y}`;
 
-  // 카드 사이를 잇는 곡선 화살표 (S자 베지어, 끝은 아래 카드 윗변을 향함)
-  const curve = (from: Slot, to: Slot) => {
-    const sx = from.x + cardW * 0.18;
-    const sy = from.y + from.h + 6;
-    const ex = to.x + cardW * 0.42;
-    const ey = to.y - 8;
-    const bend = (ey - sy) * 0.75;
-    return `M ${sx} ${sy} C ${sx} ${sy + bend}, ${ex} ${ey - bend}, ${ex} ${ey}`;
-  };
+  // NOW 아랫변 → NEXT(우하단) 좌측 변: 아래로 내려가 오른쪽으로 꺾이는 C자 아랫호
+  const s2 = project(POSE_NOW, -card.w * 0.3, card.h / 2, card, origin);
+  const e2 = project(POSE_NEXT, -card.w / 2, card.h * 0.12, card, origin);
+  s2.y += 9;
+  e2.x -= 6;
+  const lower = `M ${s2.x} ${s2.y} C ${s2.x} ${
+    s2.y + Math.max(10, (e2.y - s2.y) * 0.8)
+  }, ${e2.x - (e2.x - s2.x) * 0.7} ${e2.y}, ${e2.x} ${e2.y}`;
 
-  return {
-    cardW,
-    slotFor,
-    prevArrow: curve(prev, cur),
-    nextArrow: curve(cur, next),
-  };
+  return { card, upper, lower };
 }
 
 export function TimelineView({
@@ -107,18 +130,28 @@ export function TimelineView({
   onToggleSelect,
 }: TimelineViewProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<HTMLDivElement | null>(null);
   const readerRef = useRef<HTMLDivElement | null>(null);
   const wheelLockRef = useRef<number>(0);
-  const [stageSize, setStageSize] = useState({ w: 480, h: 680 });
+  const [sceneSize, setSceneSize] = useState({ w: 480, h: 560 });
+  const reduceMotion = useReducedMotion();
 
   const safeIndex = clamp(activeIndex, 0, Math.max(0, posts.length - 1));
   const canPrev = safeIndex > 0;
   const canNext = safeIndex < posts.length - 1;
   const activePost = posts[safeIndex];
 
-  const cascade = useMemo(
-    () => computeCascade(stageSize.w, stageSize.h),
-    [stageSize.w, stageSize.h],
+  // 직전 포커스 인덱스 기억 → 카드가 NOW로 "도착"하는지 NOW에서 "이탈"하는지 판별
+  const [lastIndex, setLastIndex] = useState(safeIndex);
+  const [fromIndex, setFromIndex] = useState(safeIndex);
+  if (lastIndex !== safeIndex) {
+    setFromIndex(lastIndex);
+    setLastIndex(safeIndex);
+  }
+
+  const orbit = useMemo(
+    () => computeOrbit(sceneSize.w, sceneSize.h),
+    [sceneSize.w, sceneSize.h],
   );
 
   const relatedPosts = useMemo(() => {
@@ -128,14 +161,14 @@ export function TimelineView({
       .filter((r): r is { post: PostNode; index: number } => Boolean(r.post));
   }, [activePost, posts]);
 
-  // 무대 크기 측정 (캐스케이드 좌표·화살표 계산용)
+  // 3D 무대 크기 측정 (카드 크기·화살표 좌표 계산용)
   useLayoutEffect(() => {
-    const el = stageRef.current;
+    const el = sceneRef.current;
     if (!el) return;
     const update = () => {
       const rect = el.getBoundingClientRect();
       if (rect.width > 0 && rect.height > 0) {
-        setStageSize({ w: rect.width, h: rect.height });
+        setSceneSize({ w: rect.width, h: rect.height });
       }
     };
     update();
@@ -200,11 +233,22 @@ export function TimelineView({
 
   const activeMeta = GENRE_META[activePost.genre];
   const activePicked = selectedIds.has(activePost.id);
+  const moveMs = reduceMotion ? 0 : MOVE_MS;
+  const fastMs = reduceMotion ? 0 : FAST_AXIS_MS;
+  const fadeTransition = `opacity ${moveMs}ms ${EASE}, filter ${moveMs}ms ${EASE}, box-shadow 300ms ease`;
 
   const focusReaderOnMobile = () => {
     if (window.innerWidth < 1024) {
       readerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  };
+
+  const cardBox: React.CSSProperties = {
+    width: orbit.card.w,
+    height: orbit.card.h,
+    marginLeft: -orbit.card.w / 2,
+    marginTop: -orbit.card.h / 2,
+    transformStyle: 'preserve-3d',
   };
 
   return (
@@ -375,7 +419,7 @@ export function TimelineView({
           </AnimatePresence>
         </div>
 
-        {/* ───────── 우측: 다크 무대 대각선 캐스케이드 (약 40%) ───────── */}
+        {/* ───────── 우측: 다크 무대 3D 원근 C자 궤도 타임라인 (약 40%) ───────── */}
         <div
           ref={stageRef}
           className="stage-canvas relative order-1 h-[580px] select-none overflow-hidden rounded-[22px] lg:order-2 lg:h-full"
@@ -390,263 +434,314 @@ export function TimelineView({
               className="font-mono-meta text-[10.5px] font-medium uppercase tracking-[0.16em]"
               style={{ color: ACCENT }}
             >
-              PREV ↘ NOW ↘ NEXT
+              3D CHRONICLE · PREV → NOW → NEXT
             </span>
             <span className="font-mono-meta text-[10.5px]" style={{ color: STAGE_MUTED }}>
-              휠 · ← → · 카드 클릭으로 이동
+              휠 · ← → · 카드 클릭
             </span>
           </div>
 
-          {/* 곡선 화살표 레이어 */}
-          <svg
-            className="pointer-events-none absolute inset-0 z-0"
-            width={stageSize.w}
-            height={stageSize.h}
-            aria-hidden="true"
+          {/* 3D 원근 공간 (perspective 950px) */}
+          <div
+            ref={sceneRef}
+            className="absolute inset-x-0"
+            style={{
+              top: STAGE_HEADER,
+              bottom: STAGE_FOOTER,
+              perspective: `${PERSPECTIVE}px`,
+            }}
           >
-            <defs>
-              <marker
-                id="cascade-head-prev"
-                viewBox="0 0 10 10"
-                refX="7"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill={STAGE_MUTED} />
-              </marker>
-              <marker
-                id="cascade-head-next"
-                viewBox="0 0 10 10"
-                refX="7"
-                refY="5"
-                markerWidth="7"
-                markerHeight="7"
-                orient="auto-start-reverse"
-              >
-                <path d="M 0 0 L 10 5 L 0 10 z" fill={ACCENT} />
-              </marker>
-            </defs>
-            <AnimatePresence>
-              {canPrev && (
-                <motion.path
-                  key="arrow-prev"
-                  d={cascade.prevArrow}
-                  fill="none"
-                  stroke={STAGE_MUTED}
-                  strokeOpacity={0.7}
-                  strokeWidth={1.6}
-                  strokeDasharray="6 4"
-                  strokeLinecap="round"
-                  markerEnd="url(#cascade-head-prev)"
-                  className="cascade-flow"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                />
-              )}
-              {canNext && (
-                <motion.path
-                  key="arrow-next"
-                  d={cascade.nextArrow}
-                  fill="none"
-                  stroke={ACCENT}
-                  strokeOpacity={0.85}
-                  strokeWidth={1.8}
-                  strokeDasharray="6 4"
-                  strokeLinecap="round"
-                  markerEnd="url(#cascade-head-next)"
-                  className="cascade-flow"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                />
-              )}
-            </AnimatePresence>
-          </svg>
-
-          {/* 캐스케이드 카드 */}
-          {posts.map((post, index) => {
-            const offset = index - safeIndex;
-            const slot = cascade.slotFor(offset);
-            const isCenter = offset === 0;
-            const isPrev = offset === -1;
-            const isNext = offset === 1;
-            const isVisible = Math.abs(offset) <= 1;
-            const meta = GENRE_META[post.genre];
-            const isPicked = selectedIds.has(post.id);
-
-            const cardStyle: React.CSSProperties = isCenter
-              ? {
-                  backgroundColor: 'rgba(19, 34, 58, 0.97)',
-                  border: `1.5px solid ${ACCENT}`,
-                  boxShadow:
-                    '0 0 0 4px rgba(94, 234, 212, 0.08), 0 24px 48px -16px rgba(94, 234, 212, 0.28)',
-                }
-              : isNext
-              ? {
-                  background:
-                    'linear-gradient(160deg, rgba(22, 34, 58, 0.7) 0%, rgba(15, 118, 110, 0.3) 100%)',
-                  border: '1.5px dashed rgba(94, 234, 212, 0.55)',
-                }
-              : {
-                  backgroundColor: 'rgba(22, 34, 58, 0.55)',
-                  border: '1.5px dashed rgba(148, 163, 184, 0.5)',
-                };
-
-            if (isCurateMode && isPicked && !isCenter) {
-              cardStyle.boxShadow = '0 0 0 3px rgba(94, 234, 212, 0.35)';
-            }
-
-            return (
-              <motion.div
-                key={post.id}
-                className="absolute left-0 top-0 z-10"
-                style={{
-                  width: cascade.cardW,
-                  zIndex: isCenter ? 12 : 10,
-                  pointerEvents: isVisible ? 'auto' : 'none',
-                }}
-                initial={false}
-                animate={{
-                  x: slot.x,
-                  y: slot.y,
-                  height: slot.h,
-                  opacity:
-                    isCurateMode && isPicked && isVisible
-                      ? Math.max(0.75, slot.opacity)
-                      : slot.opacity,
-                }}
-                transition={{ type: 'spring', stiffness: 240, damping: 30, mass: 0.9 }}
-              >
-                <div
-                  role="button"
-                  tabIndex={isVisible ? 0 : -1}
-                  aria-label={isCenter ? `${post.title} (현재 시점)` : `${post.title}로 이동`}
-                  onClick={() => (isCenter ? focusReaderOnMobile() : onChangeIndex(index))}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      if (isCenter) focusReaderOnMobile();
-                      else onChangeIndex(index);
-                    }
-                  }}
-                  className={`flex h-full w-full flex-col overflow-hidden rounded-2xl text-left transition-[filter] cursor-pointer ${
-                    isCenter ? 'p-4' : 'p-3.5 hover:brightness-125'
-                  }`}
-                  style={cardStyle}
+            {/* C자 궤도 곡선 점선 화살표 (카드 뒤 평면 레이어) */}
+            <svg
+              className="pointer-events-none absolute inset-0"
+              width={sceneSize.w}
+              height={sceneSize.h}
+              aria-hidden="true"
+            >
+              <defs>
+                <marker
+                  id="orbit-head-past"
+                  viewBox="0 0 10 10"
+                  refX="7"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="inline-flex min-w-0 items-center gap-1.5 text-[11px] font-bold"
-                      style={{ color: meta.color }}
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill={STAGE_MUTED} />
+                </marker>
+                <marker
+                  id="orbit-head-next"
+                  viewBox="0 0 10 10"
+                  refX="7"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill={ACCENT} />
+                </marker>
+              </defs>
+              <path
+                d={orbit.upper}
+                fill="none"
+                stroke={STAGE_MUTED}
+                strokeWidth={1.6}
+                strokeDasharray="6 4"
+                strokeLinecap="round"
+                markerEnd="url(#orbit-head-past)"
+                className="cascade-flow"
+                style={{ opacity: canPrev ? 0.75 : 0.3, transition: `opacity ${moveMs}ms ${EASE}` }}
+              />
+              <path
+                d={orbit.lower}
+                fill="none"
+                stroke={ACCENT}
+                strokeWidth={1.8}
+                strokeDasharray="6 4"
+                strokeLinecap="round"
+                markerEnd="url(#orbit-head-next)"
+                className="cascade-flow"
+                style={{ opacity: canNext ? 0.85 : 0.3, transition: `opacity ${moveMs}ms ${EASE}` }}
+              />
+            </svg>
+
+            {/* preserve-3d 씬: 카드끼리 실제 Z 깊이로 앞뒤 정렬 */}
+            <div className="absolute inset-0" style={{ transformStyle: 'preserve-3d' }}>
+              {/* 빈 자리 기점 박스: 첫 항목엔 ORIGIN, 마지막 항목엔 LATEST */}
+              {(
+                [
+                  { key: 'origin', pose: POSE_PREV, show: !canPrev, label: 'ORIGIN', sub: '기록의 시작점' },
+                  { key: 'latest', pose: POSE_NEXT, show: !canNext, label: 'LATEST', sub: '가장 최근 기록' },
+                ] as const
+              ).map(({ key, pose, show, label, sub }) => (
+                <div
+                  key={key}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1/2 top-1/2"
+                  style={{ ...cardBox, transform: outerTransform(pose) }}
+                >
+                  <div className="h-full w-full" style={{ transform: innerTransform(pose) }}>
+                    <div
+                      className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-2xl"
+                      style={{
+                        border: '1.5px dashed rgba(148, 163, 184, 0.45)',
+                        backgroundColor: 'rgba(148, 163, 184, 0.04)',
+                        opacity: show ? 0.55 : 0,
+                        transition: `opacity ${moveMs}ms ${EASE}`,
+                      }}
                     >
                       <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: meta.color }}
-                      />
-                      <span className="truncate">
-                        {meta.index} {meta.short}
-                      </span>
-                    </span>
-
-                    {isCurateMode ? (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onToggleSelect(post.id);
-                        }}
-                        aria-pressed={isPicked}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold transition-colors cursor-pointer"
-                        style={
-                          isPicked
-                            ? { backgroundColor: ACCENT, color: '#0F172A' }
-                            : {
-                                color: '#CBD5E1',
-                                border: '1px solid rgba(148, 163, 184, 0.45)',
-                              }
-                        }
-                      >
-                        <Check className="h-3 w-3" />
-                        {isPicked ? '선택됨' : '선택'}
-                      </button>
-                    ) : (
-                      <span
-                        className="font-mono-meta shrink-0 text-[10.5px]"
-                        style={{ color: isCenter ? ACCENT : STAGE_MUTED }}
-                      >
-                        {post.date}
-                      </span>
-                    )}
-                  </div>
-
-                  <h3
-                    className={`mt-2 font-extrabold leading-snug tracking-tight ${
-                      isCenter ? 'line-clamp-2 text-[15.5px] text-white' : 'line-clamp-2 text-[13px] text-slate-200'
-                    }`}
-                  >
-                    {post.title}
-                  </h3>
-
-                  {isCenter ? (
-                    <>
-                      {post.metric && (
-                        <span
-                          className="font-mono-meta mt-2.5 inline-flex w-fit max-w-full truncate rounded-md px-2 py-0.5 text-[11px] font-medium"
-                          style={{
-                            backgroundColor: 'rgba(94, 234, 212, 0.14)',
-                            color: ACCENT,
-                          }}
-                        >
-                          {post.metric}
-                        </span>
-                      )}
-                      <p className="mt-2 line-clamp-2 text-[12px] leading-relaxed text-slate-300">
-                        {post.summary}
-                      </p>
-                      <div className="mt-auto flex items-center justify-between pt-2 text-[10.5px]">
-                        <span
-                          className="font-mono-meta inline-flex items-center gap-1"
-                          style={{ color: STAGE_MUTED }}
-                        >
-                          <Link2 className="h-3 w-3" style={{ color: ACCENT }} />
-                          {post.links.length} connected
-                        </span>
-                        <span className="font-bold" style={{ color: ACCENT }}>
-                          NOW · 좌측에서 읽는 중
-                        </span>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="mt-auto flex items-center justify-between gap-2 pt-1.5 text-[10.5px]">
-                      <span
-                        className="font-mono-meta truncate"
+                        className="font-mono-meta text-[13px] font-medium tracking-[0.3em]"
                         style={{ color: STAGE_MUTED }}
                       >
-                        {post.metric ?? ''}
+                        {label}
                       </span>
-                      <span
-                        className="inline-flex shrink-0 items-center gap-0.5 font-bold"
-                        style={{ color: isNext ? ACCENT : STAGE_MUTED }}
-                      >
-                        {isPrev ? (
-                          <>
-                            <ArrowUpLeft className="h-3 w-3" /> 이전
-                          </>
-                        ) : (
-                          <>
-                            다음 <ArrowDownRight className="h-3 w-3" />
-                          </>
-                        )}
+                      <span className="text-[11px]" style={{ color: STAGE_MUTED }}>
+                        {sub}
                       </span>
                     </div>
-                  )}
+                  </div>
                 </div>
-              </motion.div>
-            );
-          })}
+              ))}
+
+              {/* 타임라인 카드 (PREV · NOW · NEXT만 노출, 나머지는 궤도 바깥에서 대기) */}
+              {posts.map((post, index) => {
+                const offset = index - safeIndex;
+                const fromOffset = index - fromIndex;
+                const pose = poseFor(offset);
+                const isCenter = offset === 0;
+                const isPrev = offset === -1;
+                const isNext = offset === 1;
+                const isVisible = Math.abs(offset) <= 1;
+                const meta = GENRE_META[post.genre];
+                const isPicked = selectedIds.has(post.id);
+
+                // NOW로 도착: 가로(X)가 먼저 → 바깥으로 불룩한 C자 호
+                // NOW에서 이탈: 세로(Y)가 먼저 → 같은 호를 거슬러 올라가며 빠짐
+                const arriving = offset === 0 && fromOffset !== 0;
+                const leaving = fromOffset === 0 && offset !== 0;
+                const xMs = arriving ? fastMs : moveMs;
+                const yMs = leaving ? fastMs : moveMs;
+
+                const faceStyle: React.CSSProperties = isCenter
+                  ? {
+                      backgroundColor: 'rgba(19, 34, 58, 0.97)',
+                      border: `1.5px solid ${ACCENT}`,
+                      boxShadow:
+                        '0 0 0 4px rgba(94, 234, 212, 0.08), 0 0 36px -6px rgba(94, 234, 212, 0.35), 0 24px 48px -18px rgba(0, 0, 0, 0.6)',
+                    }
+                  : isNext
+                  ? {
+                      background:
+                        'linear-gradient(160deg, rgba(22, 34, 58, 0.85) 0%, rgba(15, 118, 110, 0.32) 100%)',
+                      border: '1.5px dashed rgba(94, 234, 212, 0.6)',
+                    }
+                  : {
+                      backgroundColor: 'rgba(22, 34, 58, 0.8)',
+                      border: '1.5px dashed rgba(148, 163, 184, 0.55)',
+                    };
+
+                if (isCurateMode && isPicked && !isCenter) {
+                  faceStyle.boxShadow = `0 0 0 3px rgba(94, 234, 212, 0.4)`;
+                }
+
+                const go = () => (isCenter ? focusReaderOnMobile() : onChangeIndex(index));
+
+                return (
+                  <div
+                    key={post.id}
+                    aria-hidden={!isVisible}
+                    className="absolute left-1/2 top-1/2"
+                    style={{
+                      ...cardBox,
+                      transform: outerTransform(pose),
+                      transition: `transform ${xMs}ms ${EASE}`,
+                      pointerEvents: isVisible ? 'auto' : 'none',
+                    }}
+                  >
+                    <div
+                      className="relative h-full w-full"
+                      style={{
+                        transform: innerTransform(pose),
+                        transition: `transform ${yMs}ms ${EASE}`,
+                      }}
+                    >
+                      {/* NOW 카드 좌측 바깥: 왼쪽 본문 리더로 이어지는 진입 화살표 */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-full top-1/2 mr-2.5 hidden -translate-y-1/2 items-center lg:flex"
+                        style={{
+                          opacity: isCenter ? 1 : 0,
+                          transition: `opacity ${isCenter ? moveMs : 150}ms ${EASE}`,
+                          color: ACCENT,
+                        }}
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                        <span
+                          className="h-[1.5px] w-5"
+                          style={{
+                            backgroundImage: `linear-gradient(to right, ${ACCENT}, transparent)`,
+                          }}
+                        />
+                      </div>
+
+                      <div
+                        role="button"
+                        tabIndex={isVisible ? 0 : -1}
+                        aria-label={isCenter ? `${post.title} (현재 시점)` : `${post.title}로 이동`}
+                        onClick={go}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            go();
+                          }
+                        }}
+                        className={`flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl p-4 text-left cursor-pointer ${
+                          isCenter ? '' : 'hover:outline-2 hover:outline-offset-2 hover:outline-[#5EEAD4]/50'
+                        }`}
+                        style={{
+                          ...faceStyle,
+                          opacity: pose.opacity,
+                          filter: `blur(${pose.blur}px)`,
+                          transition: fadeTransition,
+                        }}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className="inline-flex min-w-0 items-center gap-1.5 text-[11.5px] font-bold"
+                              style={{ color: meta.color }}
+                            >
+                              <span
+                                className="h-2 w-2 shrink-0 rounded-full"
+                                style={{ backgroundColor: meta.color }}
+                              />
+                              <span className="truncate">
+                                {meta.index} {meta.short}
+                              </span>
+                            </span>
+
+                            {isCurateMode ? (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onToggleSelect(post.id);
+                                }}
+                                aria-pressed={isPicked}
+                                className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold transition-colors cursor-pointer"
+                                style={
+                                  isPicked
+                                    ? { backgroundColor: ACCENT, color: '#0F172A' }
+                                    : {
+                                        color: '#CBD5E1',
+                                        border: '1px solid rgba(148, 163, 184, 0.45)',
+                                      }
+                                }
+                              >
+                                <Check className="h-3 w-3" />
+                                {isPicked ? '선택됨' : '선택'}
+                              </button>
+                            ) : (
+                              <span
+                                className="font-mono-meta shrink-0 text-[11px]"
+                                style={{ color: isCenter ? ACCENT : STAGE_MUTED }}
+                              >
+                                {post.date}
+                              </span>
+                            )}
+                          </div>
+
+                          <h3
+                            className={`mt-2.5 line-clamp-2 text-[16px] font-extrabold leading-snug tracking-tight ${
+                              isCenter ? 'text-white' : 'text-slate-200'
+                            }`}
+                          >
+                            {post.title}
+                          </h3>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2">
+                          {post.metric ? (
+                            <span
+                              className="font-mono-meta inline-flex max-w-full truncate rounded-md px-2 py-0.5 text-[11.5px] font-medium"
+                              style={{
+                                backgroundColor: isCenter
+                                  ? 'rgba(94, 234, 212, 0.14)'
+                                  : 'rgba(148, 163, 184, 0.12)',
+                                color: isCenter ? ACCENT : '#CBD5E1',
+                              }}
+                            >
+                              {post.metric}
+                            </span>
+                          ) : (
+                            <span />
+                          )}
+                          {isCurateMode && (
+                            <span
+                              className="font-mono-meta shrink-0 text-[10.5px]"
+                              style={{ color: STAGE_MUTED }}
+                            >
+                              {post.date}
+                            </span>
+                          )}
+                          {!isCurateMode && (isPrev || isNext) && (
+                            <span
+                              className="font-mono-meta shrink-0 text-[10px] font-medium tracking-[0.18em]"
+                              style={{ color: isNext ? ACCENT : STAGE_MUTED }}
+                            >
+                              {isPrev ? 'PREV' : 'NEXT'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
           {/* 무대 하단: 진행 점 네비게이터 */}
           <div
@@ -660,7 +755,7 @@ export function TimelineView({
               aria-label="이전 시점"
               className="stage-glass inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-200 transition-colors hover:text-[#5EEAD4] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
             >
-              <ArrowUpLeft className="h-4 w-4" />
+              <ChevronUp className="h-4 w-4" />
             </button>
 
             <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5 overflow-x-auto py-2">
@@ -679,9 +774,7 @@ export function TimelineView({
                     style={{
                       width: isActive ? 22 : 8,
                       height: 8,
-                      backgroundColor: isActive
-                        ? ACCENT
-                        : GENRE_META[post.genre].color,
+                      backgroundColor: isActive ? ACCENT : GENRE_META[post.genre].color,
                       opacity: isActive ? 1 : 0.45,
                       boxShadow: picked ? `0 0 0 2px #0F172A, 0 0 0 3.5px ${ACCENT}` : 'none',
                     }}
@@ -697,7 +790,7 @@ export function TimelineView({
               aria-label="다음 시점"
               className="stage-glass inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-200 transition-colors hover:text-[#5EEAD4] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
             >
-              <ArrowDownRight className="h-4 w-4" />
+              <ChevronDown className="h-4 w-4" />
             </button>
           </div>
         </div>
