@@ -1,14 +1,38 @@
 @import "tailwindcss";
 
+/* ── 색 · 글꼴 토큰 ───────────────────────────────────────────
+   무대는 아주 옅은 웜그레이, 글자는 순흑 대신 살짝 푸른 잉크.
+   포인트 색은 코발트 하나만 UI 에 쓰고, 카드마다의 색은 lib/projects.ts 팔레트가 맡는다. */
 :root {
-  --bg: #F7F7F5;
-  --ink: #111214;
-  --ink-soft: #3F434A;
-  --muted: #6B6F76;
-  --line: #E4E4DF;
-  --cobalt: #2549E8;
+  --bg: #F3F3F0;
+  --ink: #121316;
+  --ink-soft: #3D4148;
+  --muted: #6A6E75;
+  --line: #E2E2DD;
+  --line-strong: #CFCBC2;
+  /* 화면 공통 포인트 — 표지와 같은 딥 포레스트 차콜 & 애시드 라임 (View 커서 배지 · 호버 View 배지 · 포커스 테두리 · 인용문)
+     표지 색(lib/projects.ts COVER_THEME)과 같은 값 — 바꾸면 함께 */
+  --forest: #121814;
+  --lime: #C8F169;
+  /* 좌측 레일·상세 패널 강조 — 딥틸 */
   --teal: #0F766E;
-  --mint: #F0FDFA;
+  --charcoal: #1F2328;
+  --rail-line: #D6D1C7;
+
+  /* ── UI 배율 ──
+     카드 너비(StackCarousel: min(0.52·가로, 0.86·세로))와 같은 비율로 크는 1px 단위.
+     1440×900 에서 1px, 1920×1080 ≈ 1.24px, 2560×1312 ≈ 1.5px. 작은 노트북에서도 글자가 읽히게 0.9px 아래로는 줄이지 않는다.
+     로고·좌측 레일·버튼은 이 단위로만 크기를 잡아 큰 화면에서도 스택과 비례가 맞게 한다. */
+  --u: clamp(0.9px, min(0.069444vw, 0.11485vh), 1.71px);
+  /* 화면 가장자리 여백 — 로고·레일·하단 버튼이 같은 세로줄에 선다 */
+  --edge: calc(36 * var(--u));
+
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Apple SD Gothic Neo',
+    'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  /* 고정폭은 라틴 글자에만. 한글이 섞이면 굴림체 같은 시스템 고정폭 대신 Pretendard 로 떨어지게
+     Pretendard 를 일반 monospace 보다 앞에 둔다. */
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, 'Pretendard Variable', Pretendard,
+    monospace;
 }
 
 @layer base {
@@ -19,11 +43,13 @@
     height: 100%;
     background-color: var(--bg);
     color: var(--ink);
-    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+    font-family: var(--font-sans);
     line-height: 1.6;
     word-break: keep-all;
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   ::selection {
@@ -33,33 +59,641 @@
 }
 
 .font-mono-meta {
-  font-family: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
-/* ── 3D 스택 카드 ─────────────────────────────────────────── */
+/* ── 3D 스택 카드 (서류 폴더) ─────────────────────────────────
+   카드 박스 = 폴더 본체. 탭은 박스 위쪽 바깥으로 튀어나와 그려진다.
+   그림자는 본체(박스)와 탭(.folder-tab-shadow)이 각각 드리우고, 그 위를 실루엣 SVG 가 덮는다. */
 .stack-card {
   container-type: inline-size;
   transform-origin: 50% 0%;
-  will-change: transform, opacity;
   backface-visibility: hidden;
   box-shadow:
     0 -22px 44px -30px rgba(17, 18, 20, 0.55),
     0 12px 32px -20px rgba(17, 18, 20, 0.35);
   transition: box-shadow 0.4s ease;
 }
+.folder-shape {
+  pointer-events: none;
+  overflow: visible;
+}
+.folder-tab-shadow {
+  position: absolute;
+  pointer-events: none;
+  box-shadow: 0 -10px 22px -14px rgba(17, 18, 20, 0.5);
+}
 .stack-card[data-active='1'] {
   box-shadow:
     0 -22px 44px -30px rgba(17, 18, 20, 0.45),
     0 36px 70px -28px rgba(17, 18, 20, 0.5);
 }
-.stack-card:focus-visible {
-  outline: 3px solid var(--cobalt);
-  outline-offset: 4px;
+/* 줌 인트로가 끝난 뒤에만 레이어 고정 — 작은 배율에서 래스터가 굳어 글씨가 흐려지는 것 방지 */
+[data-ready='1'] .stack-card {
+  will-change: transform, opacity;
 }
+.stack-card:focus-visible {
+  outline: 3px solid var(--forest);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 7px var(--lime);
+}
+/* 펼친 카드 위에서만 기본 커서를 숨기고 View 커서로 대신한다 (스택이 움직이는 동안엔 기본 커서 유지) */
 @media (pointer: fine) {
-  .stack-card {
+  .stack-card[data-active='1'] {
     cursor: none;
   }
+}
+
+/* View 커서: 끝점이 실제 커서 위치(0,0)에 오는 입체 화살표 + 딥 포레스트 차콜 바탕 · 라임 글자 라벨 */
+.view-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  transform-origin: 0 0;
+  will-change: transform, opacity;
+}
+.view-cursor-arrow {
+  position: absolute;
+  left: -2px;
+  top: -2px;
+  overflow: visible;
+  /* 바로 아래 짧은 그림자 + 멀리 퍼지는 그림자 → 카드 위에 떠 있는 입체감 */
+  filter: drop-shadow(0 1px 0.6px rgba(0, 0, 0, 0.4)) drop-shadow(2px 7px 8px rgba(17, 18, 20, 0.34));
+}
+.view-cursor-label {
+  position: absolute;
+  left: 15px;
+  top: 25px;
+  padding: 5px 11px 6px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--lime);
+  background: linear-gradient(180deg, #26302A 0%, var(--forest) 60%, #0B0F0C 100%);
+  /* 라임 테두리(어두운 표지 위에서도 보이게) · 흰 바깥 테두리(밝은 카드 위) · 윗면 광택 · 떠 있는 그림자 */
+  box-shadow:
+    0 0 0 1px rgba(200, 241, 105, 0.45),
+    0 0 0 2.5px rgba(255, 255, 255, 0.92),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 4px rgba(17, 18, 20, 0.22),
+    0 12px 22px -8px rgba(18, 24, 20, 0.6);
+}
+
+/* ── 상세 패널이 열리면 스택이 패널 왼쪽 빈자리 가운데로 물러나며 줄어든다 ── */
+/* --recede-x · --recede-scale 은 StackCarousel 이 화면 크기에서 계산해 넣는다 (recedeX · recedeScale):
+   x = −패널 너비/2 (빈자리 가운데), 배율 = (빈자리 − 여백×2) ÷ (카드 너비 × 1.26) — 카드 좌우 테두리·글자가 잘리지 않게 */
+.stack-recede {
+  transform-origin: 50% 50%;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.stack-recede[data-receded='1'] {
+  transform: translate3d(var(--recede-x, -29vw), 0, 0) scale(var(--recede-scale, 0.6));
+}
+/* 무대는 평소엔 화면 밖 카드를 자르지만, 줄어든 동안은 무대 경계가 화면 안에 들어와 더미 위·아래가
+   가로줄로 잘려 보이므로 잘라 내지 않는다 (화면 밖은 main 이 자른다).
+   닫힐 때는 다시 커지는 0.6초가 끝난 뒤에 자르기를 되돌린다. 물러난 동안 무대는 inert 라 포커스로 스크롤될 일이 없다. */
+.stack-stage {
+  overflow: hidden;
+  transition: overflow 0s linear 0.6s;
+  transition-behavior: allow-discrete;
+}
+.stack-recede[data-receded='1'] .stack-stage {
+  overflow: visible;
+  transition-delay: 0s;
+}
+.stack-controls {
+  padding: 0 var(--edge) calc(28 * var(--u));
+  transition: opacity 0.3s ease;
+}
+.stack-recede[data-receded='1'] .stack-controls {
+  opacity: 0;
+}
+@media (max-width: 639px) {
+  .stack-recede[data-receded='1'] {
+    transform: none;
+  }
+  .stack-controls {
+    padding: 0 20px 20px;
+  }
+}
+
+/* ── 좌측 상단 로고 ───────────────────────────────────────────── */
+.ui-logo {
+  left: var(--edge);
+  top: calc(29 * var(--u));
+  margin: 0;
+  font-size: calc(19 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.ui-logo-slash {
+  font-weight: 300;
+  color: #A29C90;
+}
+@media (max-width: 639px) {
+  .ui-logo {
+    left: 20px;
+    top: 20px;
+    font-size: 16px;
+  }
+}
+
+/* ── 하단 자동 스크롤 버튼 · 조작 안내 ─────────────────────────── */
+.auto-button {
+  display: flex;
+  align-items: center;
+  gap: calc(9 * var(--u));
+  padding: calc(8 * var(--u)) calc(17 * var(--u)) calc(8 * var(--u)) calc(9 * var(--u));
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px -12px rgba(17, 18, 20, 0.35);
+  font-size: calc(12.5 * var(--u));
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  transition: background 0.2s ease;
+}
+.auto-button:hover {
+  background: #fff;
+}
+.auto-button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+.auto-button-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(26 * var(--u));
+  height: calc(26 * var(--u));
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+}
+.auto-button-icon svg {
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+}
+.auto-button-state {
+  font-size: calc(11.5 * var(--u));
+  font-weight: 500;
+  color: var(--muted);
+}
+.ui-hint {
+  margin: 0;
+  padding-bottom: calc(10 * var(--u));
+  font-size: calc(11.5 * var(--u));
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+@media (max-width: 639px) {
+  .auto-button {
+    padding: 8px;
+  }
+  .auto-button-icon {
+    width: 26px;
+    height: 26px;
+  }
+  .auto-button-icon svg {
+    width: 11px;
+    height: 11px;
+  }
+}
+
+/* ── 좌측 세로 카테고리 레일 ───────────────────────────────────
+   배경 상자 없이 얇은 웜그레이 세로선 + 원형 노드. 활성 노드만 딥틸 링 + 짙은 차콜 볼드.
+   모든 크기는 --u 배율이라 화면이 커지면 스택과 같은 비율로 커진다.
+   한 항목: [노드 | 번호] 위 줄, [ · | 라벨] 아래 줄. 노드 칸은 --rail-col 폭, 위 줄은 --rail-row 높이로 고정해
+   활성/비활성 노드 크기가 달라도 노드 중심(세로선이 지나는 점)이 움직이지 않는다. */
+.category-rail {
+  --rail-col: calc(18 * var(--u));
+  --rail-row: calc(18 * var(--u));
+  --rail-pad: calc(3 * var(--u));
+  --rail-gap: calc(40 * var(--u));
+  position: absolute;
+  z-index: 20;
+  left: var(--edge);
+  top: 50%;
+  transform: translateY(-50%);
+  transition: opacity 0.35s ease;
+}
+.category-rail[data-hidden='1'] {
+  opacity: 0;
+  pointer-events: none;
+}
+.category-rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rail-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.category-rail-list > li {
+  position: relative;
+}
+/* 세로선: 각 노드 중심에서 다음 노드 중심까지 한 토막씩 */
+.category-rail-list > li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--rail-col) / 2 - 0.5px);
+  top: calc(var(--rail-pad) + var(--rail-row) / 2);
+  height: calc(100% + var(--rail-gap));
+  width: 1px;
+  background: var(--rail-line);
+}
+.category-rail-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--rail-col) auto;
+  grid-template-rows: var(--rail-row) auto;
+  column-gap: calc(14 * var(--u));
+  row-gap: calc(5 * var(--u));
+  align-items: center;
+  padding: var(--rail-pad) calc(10 * var(--u)) var(--rail-pad) 0;
+  text-align: left;
+  border-radius: calc(6 * var(--u));
+  cursor: pointer;
+}
+.category-rail-item:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 4px;
+}
+.category-rail-node {
+  position: relative;
+  z-index: 1;
+  grid-row: 1;
+  justify-self: center;
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1.5px solid #C6C0B4;
+  transition:
+    width 0.25s ease,
+    height 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.category-rail-no {
+  grid-row: 1;
+  font-size: calc(12 * var(--u));
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: #A29C90;
+  transition: color 0.25s ease;
+}
+.category-rail-label {
+  grid-column: 2;
+  grid-row: 2;
+  font-size: calc(16 * var(--u));
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  color: #8A857B;
+  font-weight: 500;
+  transition: color 0.25s ease;
+}
+.category-rail-item:hover .category-rail-label {
+  color: var(--ink-soft);
+}
+.category-rail-item:hover .category-rail-node {
+  border-color: #9C968A;
+}
+.category-rail-item[data-active='1'] .category-rail-node {
+  width: calc(17 * var(--u));
+  height: calc(17 * var(--u));
+  border: 2px solid var(--teal);
+  background: radial-gradient(circle, var(--teal) 0 calc(2.8 * var(--u)), var(--bg) calc(3.4 * var(--u)));
+  box-shadow: 0 0 0 calc(4.5 * var(--u)) rgba(15, 118, 110, 0.12);
+}
+.category-rail-item[data-active='1'] .category-rail-no {
+  color: var(--teal);
+  font-weight: 600;
+}
+.category-rail-item[data-active='1'] .category-rail-label {
+  color: var(--charcoal);
+  font-weight: 700;
+}
+/* 좁은 화면: 하단 오른쪽 한 줄 — 카드 위에서도 읽히도록 이때만 반투명 바탕을 깐다 */
+@media (max-width: 767px) {
+  .category-rail {
+    left: auto;
+    right: 1rem;
+    top: auto;
+    bottom: 1.25rem;
+    transform: none;
+    padding: 0.5rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px -12px rgba(17, 18, 20, 0.35);
+  }
+  .category-rail-list {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .category-rail-list > li:not(:last-child)::before {
+    display: none;
+  }
+  .category-rail-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0;
+  }
+  .category-rail-node {
+    width: 9px;
+    height: 9px;
+  }
+  .category-rail-item[data-active='1'] .category-rail-node {
+    width: 13px;
+    height: 13px;
+    background: radial-gradient(circle, var(--teal) 0 2.4px, var(--bg) 3px);
+    box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+  }
+  .category-rail-no {
+    font-size: 10px;
+  }
+  .category-rail-label {
+    font-size: 12px;
+  }
+}
+
+/* ── 프로젝트 폴더 16:10 시연 영상 슬롯 ────────────────────────
+   슬롯이 inline-size 컨테이너라 배지 크기(cqw)는 슬롯 너비를 따른다. */
+.video-slot {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  container-type: inline-size;
+  overflow: hidden;
+  /* 가로 4% · 세로 6.4% = 너비 기준 같은 반경 (16:10) */
+  border-radius: 4% / 6.4%;
+  background: #0d1014;
+  box-shadow:
+    0 14px 30px -16px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+.video-slot-badge {
+  position: absolute;
+  transition: opacity 0.3s ease;
+  top: clamp(6px, 3.6cqw, 18px);
+  right: clamp(6px, 3.6cqw, 18px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.34em 0.8em 0.34em 0.66em;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  /* 작은 카드에선 슬롯 너비를 따르고, 큰 상세 패널에선 과하게 커지지 않게 */
+  font-size: clamp(8px, 3.3cqw, 13px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: #d4d8de;
+  background: rgba(13, 16, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+/* 멈춘 영상 카드에는 배지를 숨긴다 — 재생 중인 한 장(data-live)에만 ● LIVE */
+.video-slot-badge:not([data-live]) {
+  opacity: 0;
+}
+.video-slot-badge[data-live='1'] {
+  color: #dcfce7;
+  border-color: rgba(74, 222, 128, 0.45);
+}
+.video-slot-dot {
+  width: 0.66em;
+  height: 0.66em;
+  border-radius: 999px;
+  background: #9ca3af;
+}
+.video-slot-badge[data-live='1'] .video-slot-dot {
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.6);
+  animation: live-pulse 1.8s ease-out infinite;
+}
+@keyframes live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 0.5em rgba(74, 222, 128, 0);
+  }
+}
+/* 폴더 앞면 풀블리드 — 부모(.face-media)를 꽉 채우고 모서리는 폴더 본체가 자른다 */
+.video-slot--fill {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.video-slot--fill .video-slot-badge {
+  top: clamp(6px, 2.4cqw, 22px);
+  right: clamp(6px, 2.4cqw, 22px);
+  font-size: clamp(8px, 1.45cqw, 15px);
+}
+
+/* ── 폴더 앞면 풀블리드 미디어 (시연 영상 · 기관·현장 이미지) ──
+   제목 띠 아래 본문 전체. 호버(펼침) 때만 아래쪽 그라데이션 위로 핵심 지표 한 줄 + View → 배지가 떠오른다.
+   cqw 는 가장 가까운 컨테이너인 카드(.stack-card) 너비 기준. */
+.face-media {
+  position: relative;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow: hidden;
+  background: #0d1014;
+}
+.face-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3cqw;
+  padding: 7cqw 4.2cqw 3.4cqw;
+  background: linear-gradient(to top, rgba(8, 10, 13, 0.84) 0%, rgba(8, 10, 13, 0.5) 45%, rgba(8, 10, 13, 0) 100%);
+  opacity: 0;
+  transform: translateY(1.2cqw);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.stack-card[data-active='1'] .face-caption,
+.stack-card:focus-visible .face-caption {
+  opacity: 1;
+  transform: none;
+}
+.face-caption-metric {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 2.5cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+.face-caption-view {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.7cqw;
+  padding: 1cqw 2.1cqw;
+  border-radius: 999px;
+  /* 표지 CTA 와 같은 라임 알약 · 차콜 글자 */
+  background: var(--lime);
+  color: var(--forest);
+  font-size: 1.6cqw;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 0.6cqw 1.6cqw -0.6cqw rgba(0, 0, 0, 0.5);
+}
+
+/* ── 우측 상단 고정 ABOUT & CONTACT ─────────────────────────── */
+.about-button {
+  top: calc(22 * var(--u));
+  right: var(--edge);
+  display: inline-flex;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  padding: calc(10 * var(--u)) calc(15 * var(--u)) calc(10 * var(--u)) calc(18 * var(--u));
+  border-radius: 999px;
+  background: #17181b;
+  color: #f2f1ec;
+  font-size: calc(12.5 * var(--u));
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -14px rgba(17, 18, 20, 0.65);
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    opacity 0.3s ease;
+}
+.about-button svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+.about-button:hover {
+  background: #000;
+  transform: translateY(-1px);
+}
+.about-button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+.about-button[data-hidden='1'] {
+  opacity: 0;
+  pointer-events: none;
+}
+@media (max-width: 639px) {
+  .about-button {
+    top: 14px;
+    right: 16px;
+    padding: 9px 13px 9px 15px;
+    font-size: 11.5px;
+  }
+}
+
+/* ── 서류철 상세 패널: 인덱스 탭 + 본체 ─────────────────────── */
+.panel-tabs {
+  scrollbar-width: none;
+}
+.panel-tabs::-webkit-scrollbar {
+  display: none;
+}
+.panel-tab {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.6em 1.05em 0.62em;
+  border: 1px solid #d9d5cb;
+  border-bottom: none;
+  border-radius: 0.75em 0.75em 0 0;
+  background: #e8e5dd;
+  color: var(--muted);
+  font-size: 0.78em;
+  font-weight: 600;
+  line-height: 1.2;
+  transform: translateY(0.22em);
+  box-shadow: 0 -6px 14px -10px rgba(17, 18, 20, 0.3);
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+.panel-tab:hover {
+  background: #efece6;
+  color: var(--ink-soft);
+}
+.panel-tab[data-active='1'] {
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  border-color: var(--line);
+  transform: translateY(1px);
+  padding-bottom: 0.78em;
+}
+.panel-tab:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -3px;
+}
+.panel-tab-no {
+  font-size: 0.9em;
+  color: #a29c90;
+}
+.panel-tab[data-active='1'] .panel-tab-no {
+  color: var(--teal);
+}
+.panel-sheet {
+  position: relative;
+  background: #fff;
+  box-shadow:
+    -30px 0 80px -40px rgba(17, 18, 20, 0.45),
+    inset 0 1px 0 var(--line);
+}
+@media (min-width: 640px) {
+  .panel-sheet {
+    border-top-left-radius: 1.2em;
+  }
+}
+
+/* 첫 진입: 줌아웃 기둥이 서서히 나타남 */
+@keyframes stage-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.stage-intro {
+  animation: stage-in 0.6s ease-out both;
 }
 
 /* ── 상세 드로어 스크롤바 ─────────────────────────────────── */
@@ -75,32 +709,45 @@
   border-radius: 999px;
 }
 
+/* ── 상세 드로어 타이포 ──────────────────────────────────────
+   화면이 넓을수록 함께 커지는 기준 글자 크기. 드로어 안의 모든 크기는 em 이라
+   이 값 하나로 전체가 비례해서 커진다. (1440px ≈ 19px · 1920px ≈ 22px · 2560px ≈ 26px) */
+.drawer-type {
+  font-size: clamp(17px, calc(0.62vw + 10px), 28px);
+  line-height: 1.6;
+}
+
 /* ── Markdown 본문 ───────────────────────────────────────── */
 .md-body h2 {
-  font-size: 1.36rem;
+  font-size: 1.3em;
   font-weight: 800;
+  line-height: 1.38;
   color: var(--ink);
-  margin: 2.4rem 0 0.9rem;
+  margin: 1.9em 0 0.65em;
   letter-spacing: -0.02em;
 }
+/* 본문 첫 소제목은 위 블록(제목·KEY METRIC·태그)과의 간격을 바깥 여백이 정한다 — 빈 공간이 겹쳐 쌓이지 않게 */
+.md-body--lead > :first-child {
+  margin-top: 0;
+}
 .md-body h3 {
-  font-size: 1.12rem;
+  font-size: 1.08em;
   font-weight: 700;
   color: var(--ink);
-  margin: 1.6rem 0 0.6rem;
+  margin: 1.5em 0 0.5em;
 }
 .md-body p {
-  font-size: 1.06rem;
+  font-size: 1em;
   color: var(--ink-soft);
-  margin: 0 0 1.05rem;
+  margin: 0 0 1em;
   line-height: 1.85;
 }
 .md-body ul,
 .md-body ol {
-  margin: 0 0 1rem;
-  padding-left: 1.3rem;
+  margin: 0 0 1em;
+  padding-left: 1.3em;
   color: var(--ink-soft);
-  font-size: 1.04rem;
+  font-size: 1em;
 }
 .md-body ul {
   list-style: disc;
@@ -109,7 +756,7 @@
   list-style: decimal;
 }
 .md-body li {
-  margin: 0.5rem 0;
+  margin: 0.45em 0;
   line-height: 1.8;
 }
 .md-body strong {
@@ -117,30 +764,52 @@
   font-weight: 700;
 }
 .md-body code {
-  font-family: 'DM Mono', monospace;
-  font-size: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
   background: #F2F2EE;
   border: 1px solid var(--line);
-  padding: 0.1rem 0.38rem;
-  border-radius: 5px;
+  padding: 0.1em 0.38em;
+  border-radius: 0.3em;
   color: var(--ink);
 }
 .md-body blockquote {
-  margin: 1.1rem 0;
-  padding: 1rem 1.3rem;
-  background: #EEF2FF;
-  border-left: 3px solid var(--cobalt);
-  border-radius: 0 12px 12px 0;
+  margin: 1.1em 0;
+  padding: 0.95em 1.25em;
+  background: #F2F7E4;
+  border-left: 3px solid var(--forest);
+  border-radius: 0 0.7em 0.7em 0;
   color: var(--ink);
-  font-size: 1.02rem;
+  font-size: 0.98em;
 }
 .md-body blockquote p {
   margin: 0;
   color: inherit;
 }
 
+/* 표지 FIG. 00 — 합류점에서 체크 박스로 흐르는 점선 (아주 느리게) */
+.cover-fig-flow {
+  animation: cover-fig-flow 1.6s linear infinite;
+}
+@keyframes cover-fig-flow {
+  to {
+    stroke-dashoffset: -7;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .stack-card {
+  .stack-card,
+  .stack-recede,
+  .panel-tab {
     transition: none;
+  }
+  .cover-fig-flow {
+    animation: none;
+  }
+  .video-slot-badge[data-live='1'] .video-slot-dot {
+    animation: none;
+  }
+  .face-caption {
+    transform: none;
+    transition: opacity 0.2s ease;
   }
 }

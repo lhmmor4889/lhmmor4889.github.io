@@ -1,56 +1,4 @@
-﻿import type { PostCategory, PostGenre, PostNode } from '../types/node';
-
-export const CATEGORY_COLOR: Record<PostCategory, string> = {
-  FITIF: '#0F766E',
-  유전자로: '#0369A1',
-  Engineering: '#475569',
-};
-
-export interface GenreMeta {
-  /** 원 숫자 표기 (①~④) */
-  index: string;
-  /** 클러스터 전체 라벨 */
-  label: string;
-  /** 칩·카드용 짧은 라벨 */
-  short: string;
-  /** 다크 무대(#0F172A) 위에서 쓰는 밝은 포인트 색 */
-  color: string;
-  /** 흰 배경 위에서 쓰는 진한 글자 색 */
-  ink: string;
-}
-
-export const GENRE_ORDER: PostGenre[] = ['health', 'bioinfo', 'diagnosis', 'quality'];
-
-export const GENRE_META: Record<PostGenre, GenreMeta> = {
-  health: {
-    index: '①',
-    label: '디지털 헬스케어·임상데이터',
-    short: '헬스케어·임상',
-    color: '#5EEAD4',
-    ink: '#0F766E',
-  },
-  bioinfo: {
-    index: '②',
-    label: '바이오인포매틱스·유전체',
-    short: '바이오인포·유전체',
-    color: '#7DD3FC',
-    ink: '#0369A1',
-  },
-  diagnosis: {
-    index: '③',
-    label: '가축질병 진단·검역',
-    short: '진단·검역',
-    color: '#FCD34D',
-    ink: '#B45309',
-  },
-  quality: {
-    index: '④',
-    label: '스마트품질·종자·그린바이오',
-    short: '품질·종자',
-    color: '#86EFAC',
-    ink: '#15803D',
-  },
-};
+﻿import type { FolderCategory, FolderDoc, FolderLink, FolderTab } from '../types/folder';
 
 type MetaValue = string | string[];
 
@@ -117,45 +65,153 @@ function parseFrontmatter(rawFile: string): {
   return { meta, content: body.trim() };
 }
 
-function normalizeCategory(value?: string): PostCategory {
-  if (value === 'FITIF' || value === '유전자로' || value === 'Engineering') {
-    return value;
-  }
-  return 'Engineering';
+/* ── 한국어 굵게(**) 보정 ──
+   CommonMark 은 닫는 ** 바로 앞이 문장부호이고 바로 뒤가 글자면 닫는 기호로 보지 않는다.
+   그래서 `**미래 eGFR(회귀)**과` 처럼 괄호로 끝나는 굵은 글씨 뒤에 조사가 붙으면 ** 가 그대로 보인다.
+   그런 자리에만 보이지 않는 단어 결합 문자(&#8288;)를 끼워 넣는다 — & 가 문장부호라 규칙을 만족하고,
+   화면에는 아무것도 보이지 않으며 줄바꿈도 생기지 않는다. 여는 ** 도 같은 방식으로 맞춘다. */
+const PUNCT = /[\p{P}\p{S}]/u;
+const SPACE = /\s/u;
+const WORD_JOINER = '&#8288;';
+
+function isWordChar(ch: string | undefined): boolean {
+  return ch !== undefined && !SPACE.test(ch) && !PUNCT.test(ch);
 }
 
-function normalizeGenre(value: string, category: PostCategory): PostGenre {
-  if ((GENRE_ORDER as string[]).includes(value)) {
-    return value as PostGenre;
+function fixCjkEmphasisLine(line: string): string {
+  if (!line.includes('**')) return line;
+  // 인라인 코드 안의 ** 는 건드리지 않는다
+  const code: [number, number][] = [];
+  for (const m of line.matchAll(/(`+)[^`]*?\1/g)) code.push([m.index, m.index + m[0].length]);
+  const inCode = (i: number) => code.some(([a, b]) => i >= a && i < b);
+
+  const runs: number[] = [];
+  for (let i = 0; i < line.length - 1; i += 1) {
+    if (line[i] === '*' && line[i + 1] === '*' && line[i - 1] !== '*' && line[i + 2] !== '*' && !inCode(i)) {
+      runs.push(i);
+      i += 1;
+    }
   }
-  return category === '유전자로' ? 'bioinfo' : 'health';
+
+  const inserts: number[] = [];
+  for (let k = 0; k + 1 < runs.length; k += 2) {
+    const open = runs[k];
+    const close = runs[k + 1];
+    if (isWordChar(line[open - 1]) && PUNCT.test(line[open + 2] ?? ' ')) inserts.push(open);
+    if (PUNCT.test(line[close - 1] ?? ' ') && isWordChar(line[close + 2])) inserts.push(close + 2);
+  }
+  let out = line;
+  for (const at of inserts.sort((a, b) => b - a)) out = out.slice(0, at) + WORD_JOINER + out.slice(at);
+  return out;
 }
 
-const rawModules = import.meta.glob<string>('/src/content/posts/*.md', {
+function fixCjkEmphasis(markdown: string): string {
+  let fenced = false;
+  return markdown
+    .split('\n')
+    .map((line) => {
+      if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+      return fenced ? line : fixCjkEmphasisLine(line);
+    })
+    .join('\n');
+}
+
+/** 본문을 `# 제목` 단위로 나눠 상세 패널의 인덱스 탭으로 */
+function splitTabs(content: string): FolderTab[] {
+  const tabs: FolderTab[] = [];
+  let current: { label: string; lines: string[] } | null = null;
+  for (const line of content.split('\n')) {
+    const heading = line.match(/^#\s+(.+?)\s*$/);
+    if (heading) {
+      if (current) tabs.push({ label: current.label, content: current.lines.join('\n').trim() });
+      current = { label: heading[1], lines: [] };
+    } else if (current) {
+      current.lines.push(line);
+    }
+  }
+  if (current) tabs.push({ label: current.label, content: current.lines.join('\n').trim() });
+  return tabs.map((t) => ({ ...t, content: fixCjkEmphasis(t.content) }));
+}
+
+/** `라벨 | https://…` 형식의 링크 목록 */
+function parseLinks(raw: MetaValue | undefined): FolderLink[] {
+  return parseArray(raw)
+    .map((item) => {
+      const [label, href] = item.split('|').map((s) => s.trim());
+      return { label, href };
+    })
+    .filter((l) => l.label && l.href);
+}
+
+function pick<T extends string>(value: string, allowed: readonly T[], fallback: T): T {
+  return (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+const rawModules = import.meta.glob<string>('/src/content/folders/*.md', {
   query: '?raw',
   import: 'default',
   eager: true,
 });
 
-export function getAllPosts(): PostNode[] {
-  const posts: PostNode[] = Object.entries(rawModules).map(([filePath, raw]) => {
+const ONGOING = /현재|재직|진행/;
+
+/**
+ * `time` 의 시작·끝 시점 → 비교용 숫자 (YYYYMMDD).
+ * 연월만 있으면 시작은 그 달 1일, 끝은 그 달 말일로 본다. 끝이 '현재'·'재직'·'진행' 이면 가장 최근으로 본다.
+ * 끝의 괄호 보충(`(1년 10개월)`)은 날짜가 아니므로 떼고 읽는다. 날짜가 없으면 맨 뒤로 간다.
+ */
+function timeRange(time: string | undefined): { start: number; end: number } {
+  const text = (time ?? '').replace(/\([^()]*\)/g, '');
+  const dates = [...text.matchAll(/(\d{4})(?:\.(\d{1,2}))?(?:\.(\d{1,2}))?/g)];
+  if (dates.length === 0) return { start: 0, end: 0 };
+  const key = (m: RegExpMatchArray, isEnd: boolean) =>
+    Number(m[1]) * 10000 + (m[2] ? Number(m[2]) : isEnd ? 12 : 1) * 100 + (m[3] ? Number(m[3]) : isEnd ? 31 : 1);
+  return {
+    start: key(dates[0], false),
+    end: ONGOING.test(text) ? Number.MAX_SAFE_INTEGER : key(dates[dates.length - 1], true),
+  };
+}
+
+/**
+ * 모든 폴더 — 프로젝트 먼저(좌측 레일 묶음), 카테고리 안에서는 최신순:
+ * 시작 시점이 늦은 것 → 같으면 끝 시점이 늦은 것 → 그래도 같으면 order 작은 것.
+ */
+export function getAllFolders(): FolderDoc[] {
+  const folders: FolderDoc[] = Object.entries(rawModules).map(([filePath, raw]) => {
     const fallbackId = filePath.split('/').pop()?.replace(/\.md$/, '') ?? 'unknown';
     const { meta, content } = parseFrontmatter(raw);
-    const category = normalizeCategory(asString(meta.category));
+    const category = pick<FolderCategory>(asString(meta.category), ['project', 'career'], 'project');
+    const id = asString(meta.id) || fallbackId;
 
     return {
-      id: asString(meta.id) || fallbackId,
-      title: asString(meta.title) || fallbackId,
-      date: asString(meta.date) || '2026-01-01',
+      id,
       category,
-      genre: normalizeGenre(asString(meta.genre), category),
-      tags: parseArray(meta.tags),
-      links: parseArray(meta.links),
+      order: Number(asString(meta.order)) || 99,
+      name: asString(meta.name) || id,
+      title: asString(meta.title) || id,
+      time: asString(meta.time) || undefined,
+      tag: asString(meta.tag),
       metric: asString(meta.metric) || undefined,
       summary: asString(meta.summary),
-      content,
+      tags: parseArray(meta.tags),
+      highlights: parseArray(meta.highlights),
+      flow: parseArray(meta.flow),
+      video: asString(meta.video) || undefined,
+      poster: asString(meta.poster) || undefined,
+      image: asString(meta.image) || undefined,
+      links: parseLinks(meta.links),
+      related: parseArray(meta.related),
+      tabs: splitTabs(content),
+      draft: asString(meta.draft) === 'true',
     };
   });
 
-  return posts.sort((a, b) => a.date.localeCompare(b.date));
+  const rank: Record<FolderCategory, number> = { project: 0, career: 1 };
+  return folders
+    .map((doc) => ({ doc, ...timeRange(doc.time) }))
+    .sort(
+      (a, b) =>
+        rank[a.doc.category] - rank[b.doc.category] || b.start - a.start || b.end - a.end || a.doc.order - b.doc.order,
+    )
+    .map(({ doc }) => doc);
 }

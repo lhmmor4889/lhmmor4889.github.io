@@ -1,161 +1,213 @@
 import { ArrowUpRight } from 'lucide-react';
 import { PROFILE } from '../content/profile';
-import { GENRE_META } from '../lib/markdown';
-import { padNo, type ProjectEntry } from '../lib/projects';
+import { COVER_THEME, currentYear, padNo, type FolderEntry } from '../lib/projects';
 
 interface AboutBodyProps {
-  projects: ProjectEntry[];
+  folders: FolderEntry[];
   onNavigate: (id: string) => void;
 }
 
-function SectionTitle({ id, children }: { id: string; children: string }) {
+function SectionTitle({ id, no, children }: { id: string; no: string; children: string }) {
   return (
-    <h3 id={id} className="font-mono-meta text-[12px] tracking-[0.12em] text-[var(--muted)]">
+    <h3 id={id} className="font-mono-meta flex items-center gap-[0.7em] text-[0.66em] tracking-[0.12em] text-[var(--muted)]">
+      <span className="text-[var(--teal)]">{no}</span>
       {children}
     </h3>
   );
 }
 
-/** 00 · COVER 드로어: 소개 · 핵심 직무 역량 · 경력 · 자격 · 연락처 */
-export function AboutBody({ projects, onNavigate }: AboutBodyProps) {
-  const byId = new Map(projects.map((p) => [p.id, p]));
+function Pending({ children }: { children: string }) {
+  return (
+    <p className="rounded-[0.8em] border border-dashed border-[var(--line-strong)] px-[1.1em] py-[0.85em] text-[0.86em] text-[var(--muted)]">
+      {children}
+    </p>
+  );
+}
+
+/**
+ * ABOUT & CONTACT 서랍 (표지 폴더 · 우측 상단 버튼 공통):
+ * 소개 · 학력·자격·교육 · Wet-lab × Dry-lab 기술 스택 · SPEC 기반 AI 협업 워크플로우 · 수상 이력 · 이력서·이메일·GitHub.
+ * 크기는 모두 em — 패널 기준 글자 크기(.drawer-type)에 비례한다.
+ */
+export function AboutBody({ folders, onNavigate }: AboutBodyProps) {
+  const byId = new Map(folders.map((f) => [f.id, f]));
 
   return (
     <>
-      {/* 표지 카드와 같은 차콜 톤의 머리 블록 */}
-      <div className="rounded-[22px] bg-[#18191C] px-7 pb-8 pt-7 text-[#F3F1EC] sm:px-10 sm:pb-10 sm:pt-9">
-        <p className="font-mono-meta flex items-center justify-between text-[11px] tracking-[0.08em] text-[#F3F1EC]/55 sm:text-[12px]">
-          <span>00 · COVER</span>
-          <span>PORTFOLIO · 2026</span>
+      {/* 표지 폴더와 같은 매트 블랙 머리 블록 */}
+      <div
+        className="rounded-[1.2em] px-[1.4em] pb-[1.7em] pt-[1.4em] sm:px-[2.1em] sm:pb-[2.1em] sm:pt-[1.8em]"
+        style={{ background: COVER_THEME.bg, color: COVER_THEME.fg }}
+      >
+        <p className="font-mono-meta flex items-center justify-between text-[0.62em] tracking-[0.08em]" style={{ color: COVER_THEME.muted }}>
+          <span>00 · ABOUT &amp; CONTACT</span>
+          <span>PORTFOLIO · {currentYear()}</span>
         </p>
-        <p className="mt-4 whitespace-nowrap text-[52px] font-extrabold leading-[0.92] tracking-[-0.055em] sm:text-[76px]">
-          LEE <span className="font-light text-[#F3F1EC]/55">/</span> HM.
+        <p className="mt-[0.3em] whitespace-nowrap text-[2.9em] font-extrabold leading-[0.92] tracking-[-0.055em] sm:text-[4.1em]">
+          LEE{' '}
+          <span className="font-light" style={{ color: COVER_THEME.muted }}>
+            /
+          </span>{' '}
+          HM.
         </p>
-        <div className="my-6 border-t border-[#F3F1EC]/15 sm:my-7" />
-        <h2
-          id="drawer-title"
-          className="text-[22px] font-bold leading-[1.4] tracking-[-0.03em] sm:text-[28px]"
-        >
+        <div className="my-[1.3em] border-t" style={{ borderColor: COVER_THEME.line }} />
+        <h2 id="drawer-title" className="text-[1.32em] font-semibold leading-[1.42] tracking-[-0.03em] sm:text-[1.6em]">
           {PROFILE.slogan}
         </h2>
-        <p className="font-mono-meta mt-4 text-[12px] text-[#F3F1EC]/55 sm:text-[13px]">
+        <p className="mt-[1em] text-[0.72em] font-medium" style={{ color: COVER_THEME.muted }}>
           {PROFILE.name} · Life Science × Health Data
         </p>
       </div>
 
-      <section className="mt-10" aria-label="소개">
+      <section className="mt-[2.2em]" aria-label="소개">
         {PROFILE.intro.map((paragraph) => (
-          <p key={paragraph} className="mb-4 text-[16px] leading-[1.85] text-[var(--ink-soft)] sm:text-[17.5px]">
+          <p key={paragraph} className="mb-[0.9em] text-[1.04em] leading-[1.85] text-[var(--ink-soft)]">
             {paragraph}
           </p>
         ))}
       </section>
 
-      <section className="mt-12" aria-labelledby="about-competency">
-        <SectionTitle id="about-competency">CORE COMPETENCIES</SectionTitle>
-        <ul className="mt-4 flex flex-col gap-3">
-          {PROFILE.competencies.map((c) => {
-            const g = GENRE_META[c.genre];
-            const related = c.projectIds
-              .map((id) => byId.get(id))
-              .filter((p): p is ProjectEntry => p !== undefined);
+      <section className="mt-[2.4em]" aria-labelledby="about-credential">
+        <SectionTitle id="about-credential" no="01">
+          EDUCATION · CREDENTIALS · 학력·자격·교육
+        </SectionTitle>
+        <ul className="mt-[0.9em] flex flex-col gap-[0.55em]">
+          {PROFILE.education.map((e) => (
+            <li
+              key={e.name}
+              className="flex flex-wrap items-baseline justify-between gap-x-[1em] gap-y-[0.2em] rounded-[1em] border border-[var(--line)] px-[1.2em] py-[0.95em]"
+            >
+              <p className="text-[1.02em] font-bold text-[var(--ink)]">
+                {e.name} <span className="ml-[0.3em] text-[0.8em] font-medium text-[var(--muted)]">{e.detail}</span>
+              </p>
+              <p className="font-mono-meta text-[0.74em] text-[var(--muted)]">{e.period}</p>
+            </li>
+          ))}
+        </ul>
+        <ul className="mt-[0.55em] grid gap-[0.55em] sm:grid-cols-2">
+          {PROFILE.credentials.map((c) => (
+            <li key={c.name} className="rounded-[1em] bg-[#F4F3EF] px-[1.1em] py-[0.95em]">
+              <div className="flex items-baseline justify-between gap-[0.8em]">
+                <p className="text-[1.02em] font-bold text-[var(--ink)]">{c.name}</p>
+                {c.date && <p className="font-mono-meta shrink-0 text-[0.7em] text-[var(--muted)]">{c.date}</p>}
+              </div>
+              <p className="mt-[0.25em] text-[0.78em] leading-[1.55] text-[var(--muted)]">{c.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-[2.4em]" aria-labelledby="about-stack">
+        <SectionTitle id="about-stack" no="02">
+          WET-LAB × DRY-LAB · 기술 스택
+        </SectionTitle>
+        <div className="mt-[0.9em] grid gap-[0.7em] sm:grid-cols-2">
+          {PROFILE.stack.map((group) => {
+            const related = group.folderIds.map((id) => byId.get(id)).filter((f): f is FolderEntry => f !== undefined);
             return (
-              <li
-                key={c.title}
-                className="rounded-2xl border border-[var(--line)] px-6 py-5 sm:px-7 sm:py-6"
-                style={{ borderLeft: `4px solid ${g.ink}` }}
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <p className="text-[19px] font-bold tracking-[-0.025em] text-[var(--ink)] sm:text-[21px]">
-                    <span style={{ color: g.ink }}>{g.index}</span> {c.title}
-                  </p>
-                  <p className="text-[13px]" style={{ color: g.ink }}>
-                    {g.label}
-                  </p>
+              <div key={group.key} className="flex flex-col rounded-[1em] border border-[var(--line)] px-[1.2em] py-[1.1em]">
+                <div className="flex items-baseline justify-between gap-[0.8em]">
+                  <p className="text-[1.15em] font-bold tracking-[-0.02em] text-[var(--ink)]">{group.title}</p>
+                  <p className="text-[0.72em] text-[var(--muted)]">{group.caption}</p>
                 </div>
-                <ul className="mt-3 flex flex-col gap-1.5">
-                  {c.points.map((point) => (
-                    <li
-                      key={point}
-                      className="flex gap-2.5 text-[15px] leading-[1.7] text-[var(--ink-soft)] sm:text-[16px]"
-                    >
-                      <span className="mt-[0.7em] h-1 w-1 shrink-0 rounded-full" style={{ background: g.ink }} />
-                      {point}
+                <ul className="mt-[0.7em] flex flex-col">
+                  {group.items.map((item) => (
+                    <li key={item.name} className="border-t border-[var(--line)] py-[0.55em]">
+                      <p className="text-[0.92em] font-semibold text-[var(--ink)]">{item.name}</p>
+                      <p className="text-[0.8em] leading-[1.6] text-[var(--muted)]">{item.detail}</p>
                     </li>
                   ))}
                 </ul>
                 {related.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-2">
-                    {related.map((p) => (
+                  <div className="mt-auto flex flex-wrap gap-[0.4em] pt-[0.7em]">
+                    {related.map((f) => (
                       <button
-                        key={p.id}
+                        key={f.id}
                         type="button"
-                        onClick={() => onNavigate(p.id)}
-                        className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--line)] px-3 py-1.5 text-[12.5px] font-medium text-[var(--ink-soft)] transition-colors hover:border-[var(--cobalt)]/40 hover:bg-[#F5F7FF] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt)]"
+                        onClick={() => onNavigate(f.id)}
+                        className="group inline-flex items-center gap-[0.4em] rounded-full border border-[var(--line)] px-[0.85em] py-[0.4em] text-[0.68em] font-medium text-[var(--ink-soft)] transition-colors hover:border-[var(--teal)]/40 hover:bg-[#F2F8F7] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--teal)]"
                       >
-                        <span className="font-mono-meta text-[11px] text-[var(--muted)]">No.{padNo(p.no)}</span>
-                        <span className="truncate">{p.post.title}</span>
-                        <ArrowUpRight size={13} className="shrink-0 group-hover:text-[var(--cobalt)]" />
+                        <span className="font-mono-meta text-[var(--muted)]">No.{padNo(f.no)}</span>
+                        {f.doc.name}
+                        <ArrowUpRight className="h-[1.1em] w-[1.1em] group-hover:text-[var(--teal)]" />
                       </button>
                     ))}
                   </div>
                 )}
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       </section>
 
-      <section className="mt-12" aria-labelledby="about-experience">
-        <SectionTitle id="about-experience">EXPERIENCE</SectionTitle>
-        <ul className="mt-4 border-t border-[var(--line)]">
-          {PROFILE.experience.map((x) => (
-            <li
-              key={x.org}
-              className="grid gap-1 border-b border-[var(--line)] py-4 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-6"
-            >
+      <section className="mt-[2.4em]" aria-labelledby="about-workflow">
+        <SectionTitle id="about-workflow" no="03">
+          SPEC 기반 AI 협업 워크플로우
+        </SectionTitle>
+        <ol className="mt-[0.9em] flex flex-col gap-[0.55em]">
+          {PROFILE.workflow.map((step, k) => (
+            <li key={step.title} className="flex gap-[1em] rounded-[1em] bg-[#F4F3EF] px-[1.2em] py-[1em]">
+              <span className="font-mono-meta mt-[0.15em] text-[0.8em] font-semibold text-[var(--teal)]">
+                {String(k + 1).padStart(2, '0')}
+              </span>
               <div>
-                <p className="text-[16px] font-bold text-[var(--ink)] sm:text-[17px]">{x.org}</p>
-                <p className="font-mono-meta mt-0.5 text-[12px] text-[var(--muted)]">{x.period}</p>
+                <p className="text-[0.98em] font-bold text-[var(--ink)]">{step.title}</p>
+                <p className="mt-[0.2em] text-[0.86em] leading-[1.7] text-[var(--ink-soft)]">{step.detail}</p>
               </div>
-              <p className="text-[15px] leading-[1.7] text-[var(--ink-soft)] sm:text-[16px]">{x.detail}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
 
-      <section className="mt-12" aria-labelledby="about-credential">
-        <SectionTitle id="about-credential">CREDENTIALS</SectionTitle>
-        <ul className="mt-4 grid gap-2.5 sm:grid-cols-3">
-          {PROFILE.credentials.map((c) => (
-            <li key={c.name} className="rounded-2xl bg-[#F4F4F0] px-5 py-4">
-              <p className="text-[16px] font-bold text-[var(--ink)] sm:text-[17px]">{c.name}</p>
-              <p className="mt-1 text-[13.5px] leading-[1.55] text-[var(--muted)]">{c.detail}</p>
-            </li>
-          ))}
-        </ul>
+      <section className="mt-[2.4em]" aria-labelledby="about-award">
+        <SectionTitle id="about-award" no="04">
+          AWARDS · 수상 이력
+        </SectionTitle>
+        <div className="mt-[0.9em]">
+          {PROFILE.awards.length > 0 ? (
+            <ul className="border-t border-[var(--line)]">
+              {PROFILE.awards.map((a) => (
+                <li key={a.name} className="flex gap-[1.1em] border-b border-[var(--line)] py-[0.85em]">
+                  <span className="font-mono-meta mt-[0.2em] w-[4.6em] shrink-0 text-[0.76em] font-semibold text-[var(--teal)]">
+                    {a.date}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[1em] font-bold text-[var(--ink)]">{a.name}</p>
+                    <p className="mt-[0.15em] text-[0.8em] leading-[1.6] text-[var(--muted)]">{a.detail}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Pending>수상 이력을 정리하고 있습니다.</Pending>
+          )}
+        </div>
       </section>
 
-      <section className="mt-12" aria-labelledby="about-contact">
-        <SectionTitle id="about-contact">CONTACT</SectionTitle>
-        <ul className="mt-4 flex flex-col gap-2.5">
+      <section className="mt-[2.4em]" aria-labelledby="about-contact">
+        <SectionTitle id="about-contact" no="05">
+          CONTACT · 링크
+        </SectionTitle>
+        <ul className="mt-[0.9em] flex flex-col gap-[0.55em]">
           {PROFILE.contacts.map((c) => (
             <li key={c.label}>
-              <a
-                href={c.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-4 rounded-xl border border-[var(--line)] px-5 py-4 transition-colors hover:border-[var(--cobalt)]/40 hover:bg-[#F5F7FF] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--cobalt)]"
-              >
-                <span className="font-mono-meta w-20 shrink-0 text-[12px] text-[var(--muted)]">{c.label}</span>
-                <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[var(--ink)] sm:text-[16px]">
-                  {c.value}
-                </span>
-                <ArrowUpRight
-                  size={18}
-                  className="shrink-0 text-[var(--muted)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--cobalt)]"
-                />
-              </a>
+              {c.href ? (
+                <a
+                  href={c.href}
+                  target={c.href.startsWith('mailto:') ? undefined : '_blank'}
+                  rel="noopener noreferrer"
+                  className="group flex items-center gap-[0.9em] rounded-[0.75em] border border-[var(--line)] px-[1.1em] py-[0.85em] transition-colors hover:border-[var(--teal)]/40 hover:bg-[#F2F8F7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--teal)]"
+                >
+                  <span className="w-[5.5em] shrink-0 text-[0.74em] font-medium text-[var(--muted)]">{c.label}</span>
+                  <span className="min-w-0 flex-1 truncate text-[0.97em] font-semibold text-[var(--ink)]">{c.value}</span>
+                  <ArrowUpRight className="h-[1em] w-[1em] shrink-0 text-[var(--muted)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--teal)]" />
+                </a>
+              ) : (
+                <div className="flex items-center gap-[0.9em] rounded-[0.75em] border border-dashed border-[var(--line-strong)] px-[1.1em] py-[0.85em]">
+                  <span className="w-[5.5em] shrink-0 text-[0.74em] font-medium text-[var(--muted)]">{c.label}</span>
+                  <span className="min-w-0 flex-1 text-[0.9em] text-[var(--muted)]">준비 중</span>
+                </div>
+              )}
             </li>
           ))}
         </ul>
