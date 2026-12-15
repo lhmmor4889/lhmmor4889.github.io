@@ -1,4 +1,5 @@
-﻿import type { FolderCategory, FolderDoc, FolderLink, FolderTab } from '../types/folder';
+﻿import { applyGraduation } from './graduation';
+import type { FolderCategory, FolderDoc, FolderLink, FolderTab } from '../types/folder';
 
 type MetaValue = string | string[];
 
@@ -179,7 +180,7 @@ function timeRange(time: string | undefined): { start: number; end: number } {
 export function getAllFolders(): FolderDoc[] {
   const folders: FolderDoc[] = Object.entries(rawModules).map(([filePath, raw]) => {
     const fallbackId = filePath.split('/').pop()?.replace(/\.md$/, '') ?? 'unknown';
-    const { meta, content } = parseFrontmatter(raw);
+    const { meta, content } = parseFrontmatter(applyGraduation(raw));
     const category = pick<FolderCategory>(asString(meta.category), ['project', 'career'], 'project');
     const id = asString(meta.id) || fallbackId;
 
