@@ -297,6 +297,8 @@ function FolderBody({ entry, tab, folders, onNavigate, onTab }: FolderBodyProps)
 
       {isLast && (
         <>
+          {/* 공개 링크가 없는 경력 · 교육 폴더는 외부 링크 칸을 두지 않는다 (준비 중인 링크가 있는 것처럼 보이지 않게) */}
+          {(doc.links.length > 0 || doc.category === 'project') && (
           <section className="mt-[1.8em]" aria-labelledby="panel-links">
             <h3 id="panel-links" className="font-mono-meta text-[0.66em] tracking-[0.12em] text-[var(--muted)]">
               EXTERNAL LINKS
@@ -328,6 +330,7 @@ function FolderBody({ entry, tab, folders, onNavigate, onTab }: FolderBodyProps)
               </p>
             )}
           </section>
+          )}
 
           {related.length > 0 && (
             <section className="mt-[2em]" aria-labelledby="panel-related">

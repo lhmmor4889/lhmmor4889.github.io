@@ -2,7 +2,7 @@
  * 표지(00) 와 우측 상단 ABOUT & CONTACT 서랍에 들어가는 소개·학력·자격·기술 스택·워크플로우·수상·연락처.
  * 모든 항목은 사용자가 확인한 이력서 사실과 src/content/folders/*.md 에 적힌 사실만 옮겨 적는다. (수치·경력 창작 금지)
  * 연락처는 이메일만 공개한다 — 휴대폰 번호는 넣지 않는다.
- * 비어 있는 자리(이력서 PDF)는 확인된 내용으로 직접 채운다 — 비어 있으면 '준비 중' 으로 표시된다.
+ * 비어 있는 자리(이력서 PDF)는 확인된 내용으로 직접 채운다 — 비어 있으면 화면에서 숨긴다.
  */
 
 /** 표지 FIG. 00 도식 아래 3단계 라벨 */
@@ -48,7 +48,7 @@ export interface AwardItem {
 
 export interface ContactItem {
   label: string;
-  /** 비어 있으면 '준비 중' */
+  /** href 가 비어 있으면 화면에서 숨긴다 */
   value: string;
   href: string;
 }
@@ -59,7 +59,7 @@ export const PROFILE = {
   slogan: '어려운 생명과학·건강 데이터를 실무와 일상에서 바로 쓰는 서비스로 풀어냅니다.',
   intro: [
     '바이오산업자원공학을 전공하고, BSL-2 분자진단실 구축·운영과 GMP 품질 현장을 거치며 표준 절차(SOP)와 검증 중심으로 일하는 방식을 익혔습니다.',
-    '그 검증 습관을 소프트웨어 개발에 옮겨, 임상 코호트·유전체 변이처럼 접근하기 어려운 데이터를 누구나 바로 쓰는 서비스로 설계하고 구현합니다.',
+    '그 검증 습관을 데이터 엔지니어링과 AI 파이프라인으로 옮겨, 임상 코호트·EMR·유전체 변이처럼 다루기 어려운 데이터를 정제하고 모델링해 의사결정지원(CDSS)과 디지털 헬스케어 서비스로 구현합니다.',
   ],
   /** 표지 폴더 문구 (피그마 표지 시안 — 딥 포레스트 차콜 & 애시드 라임) */
   cover: {
@@ -107,7 +107,7 @@ export const PROFILE = {
         { name: 'PyTorch', detail: 'PatchTST 시계열 예측 · SHAP 설명' },
         { name: 'FastAPI · PostgreSQL', detail: '통합 건강 API · 근거 DB' },
         { name: 'React · Three.js', detail: '서비스 화면 · 46개 염색체 3D 궤도' },
-        { name: 'Ollama · RAG', detail: '로컬 LLM 다계층 가드레일 · Milvus 벡터 검색' },
+        { name: 'Ollama · RAG', detail: '로컬 LLM 연동 · 근거 검색과 출처 표시 · Milvus 실습' },
       ],
       folderIds: ['fitif', 'yuzenzaro', 'mirae-kdt', 'laidd-bio'],
     },
@@ -123,7 +123,7 @@ export const PROFILE = {
     },
     {
       title: '1차 원문·코드 대조',
-      detail: '산출된 p-value, AUROC, SNP 좌표(rs_id, PubMed), DUR 기준은 반드시 원문과 실행 로그로 직접 교차검증한 뒤 반영합니다.',
+      detail: '산출된 p-value, AUROC, SNP 좌표(rs_id, PubMed), DUR 기준을 원문과 실행 로그로 대조하고, 확인이 더 필요한 값은 본문에 따로 밝힙니다.',
     },
   ] satisfies WorkflowStep[],
   awards: [

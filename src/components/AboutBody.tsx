@@ -189,9 +189,9 @@ export function AboutBody({ folders, onNavigate }: AboutBodyProps) {
           CONTACT · 링크
         </SectionTitle>
         <ul className="mt-[0.9em] flex flex-col gap-[0.55em]">
-          {PROFILE.contacts.map((c) => (
+          {/* 주소가 비어 있는 항목(연결 전 이력서 PDF)은 숨긴다 */}
+          {PROFILE.contacts.filter((c) => c.href).map((c) => (
             <li key={c.label}>
-              {c.href ? (
                 <a
                   href={c.href}
                   target={c.href.startsWith('mailto:') ? undefined : '_blank'}
@@ -202,12 +202,6 @@ export function AboutBody({ folders, onNavigate }: AboutBodyProps) {
                   <span className="min-w-0 flex-1 truncate text-[0.97em] font-semibold text-[var(--ink)]">{c.value}</span>
                   <ArrowUpRight className="h-[1em] w-[1em] shrink-0 text-[var(--muted)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--teal)]" />
                 </a>
-              ) : (
-                <div className="flex items-center gap-[0.9em] rounded-[0.75em] border border-dashed border-[var(--line-strong)] px-[1.1em] py-[0.85em]">
-                  <span className="w-[5.5em] shrink-0 text-[0.74em] font-medium text-[var(--muted)]">{c.label}</span>
-                  <span className="min-w-0 flex-1 text-[0.9em] text-[var(--muted)]">준비 중</span>
-                </div>
-              )}
             </li>
           ))}
         </ul>

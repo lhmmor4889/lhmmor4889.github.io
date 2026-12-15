@@ -16,8 +16,8 @@ highlights:
   - 24개 마커의 GRCh38 표준 좌표 재대조 및 정합성 보정 완료 (dbSNP·Ensembl)
 video: videos/yuzenzaro.mp4
 links:
-  - 유전자로 서비스 E2E 시연 영상 | /assets/videos/yujeonjaro_demo.mp4 | 게놈 IT 3대 관점 통합 · GRCh38 좌표 연동 · 맞춤형 결과 UI 실구동
-  - 유전자로 기획·기술 요약서 (PDF) | /assets/docs/yujeonjaro_summary.pdf | DTC 유전자 해석 UX · GRCh38 표준 좌표계 · gene_master DB 설계
+  - 유전자로 서비스 E2E 시연 영상 | assets/videos/yujeonjaro_demo.mp4 | 게놈 IT 3대 관점 통합 · GRCh38 좌표 연동 · 맞춤형 결과 UI 실구동
+  - 유전자로 기획·기술 요약서 (PDF) | assets/docs/yujeonjaro_summary.pdf | DTC 유전자 해석 UX · GRCh38 표준 좌표계 · gene_master DB 설계
 related: [fitif, mirae-kdt]
 ---
 
