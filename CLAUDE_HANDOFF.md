@@ -76,7 +76,7 @@ draft: true                    # (선택) 내용 미완성 표시
 1. ~~프로젝트 시연 영상~~ — 완료 (2026-12-11): `public/videos/fitif.mp4`(0.3MB) · `public/videos/yuzenzaro.mp4`(0.8MB). 바꿀 때도 5MB 이하 권장 (GitHub 는 100MB 넘는 파일을 받지 않는다). 파일이 실제로 열릴 때만 풀블리드 무음 루프, 없거나 못 불러오면 에디토리얼 앞면.
 2. **경력 · 교육 이미지** — `public/images/woori-bio.jpg`, `public/images/hy-gmp.jpg`, `public/images/mirae-kdt.jpg`, `public/images/laidd-bio.jpg`. md 의 `image:` 는 이미 연결돼 있다. 파일이 없거나 못 불러오면 에디토리얼 앞면으로 자동 폴백. `.png` 로 넣으면 md 의 확장자도 바꾼다.
 3. **이력서 PDF** — `public/` 에 넣고 `profile.ts` `contacts` 의 이력서 항목 `value`·`href` 를 채운다 (비어 있으면 '준비 중').
-4. **외부 링크** — 각 md 의 `links:` (비어 있으면 '공개 링크를 준비하고 있습니다'). 유전자로는 `GitHub 저장소 | https://github.com/lhmmor4888/Yujeonjaro` 를 넣었다 (사용자 지정 주소). 2026-12-11 확인 시 이 주소는 404(비공개 저장소로 보임) — 공개로 바꾸거나 주소를 확인해야 방문자가 열 수 있다.
+4. **외부 링크** — 각 md 의 `links:`, 형식 `라벨 | 주소(https 또는 public 기준 경로) | 설명(선택)`. FITIF 기술 요약서는 `public/assets/docs/fitif_model_summary.pdf` 에 넣으면 연결된다 (비어 있으면 '공개 링크를 준비하고 있습니다'). 유전자로는 `GitHub 저장소 | https://github.com/lhmmor4888/Yujeonjaro` 를 넣었다 (사용자 지정 주소). 2026-12-11 확인 시 이 주소는 404(비공개 저장소로 보임) — 공개로 바꾸거나 주소를 확인해야 방문자가 열 수 있다.
 
 ## 5. 화면 구성과 동작
 

@@ -3,7 +3,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
 import ReactMarkdown, { type Options } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { CATEGORY_LABEL, entryTime, padNo, type FolderEntry, type StackEntry } from '../lib/projects';
+import { assetUrl, CATEGORY_LABEL, entryTime, padNo, type FolderEntry, type StackEntry } from '../lib/projects';
 import { AboutBody } from './AboutBody';
 import { ProjectLink } from './ProjectLink';
 
@@ -306,13 +306,18 @@ function FolderBody({ entry, tab, folders, onNavigate, onTab }: FolderBodyProps)
                 {doc.links.map((l) => (
                   <li key={l.href}>
                     <a
-                      href={l.href}
+                      href={assetUrl(l.href)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="group flex items-center gap-[0.9em] rounded-[0.75em] border border-[var(--line)] px-[1.1em] py-[0.85em] transition-colors hover:border-[var(--teal)]/40 hover:bg-[#F2F8F7] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--teal)]"
                     >
-                      <span className="min-w-0 flex-1 truncate text-[0.95em] font-semibold text-[var(--ink)]">{l.label}</span>
-                      <ArrowUpRight className="h-[1em] w-[1em] shrink-0 text-[var(--muted)] group-hover:text-[var(--teal)]" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[0.94em] font-semibold text-[var(--ink)]">{l.label}</span>
+                        {l.description && (
+                          <span className="block text-[0.74em] text-[var(--muted)]">{l.description}</span>
+                        )}
+                      </span>
+                      <ArrowUpRight className="h-[1em] w-[1em] shrink-0 text-[var(--muted)] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--teal)]" />
                     </a>
                   </li>
                 ))}

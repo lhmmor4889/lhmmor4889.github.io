@@ -133,12 +133,12 @@ function splitTabs(content: string): FolderTab[] {
   return tabs.map((t) => ({ ...t, content: fixCjkEmphasis(t.content) }));
 }
 
-/** `라벨 | https://…` 형식의 링크 목록 */
+/** `라벨 | 주소` 또는 `라벨 | 주소 | 설명` 형식의 링크 목록 */
 function parseLinks(raw: MetaValue | undefined): FolderLink[] {
   return parseArray(raw)
     .map((item) => {
-      const [label, href] = item.split('|').map((s) => s.trim());
-      return { label, href };
+      const [label, href, description] = item.split('|').map((s) => s.trim());
+      return { label, href, description: description || undefined };
     })
     .filter((l) => l.label && l.href);
 }

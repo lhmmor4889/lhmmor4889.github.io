@@ -3,7 +3,10 @@ export type FolderCategory = 'project' | 'career';
 
 export interface FolderLink {
   label: string;
+  /** https://… 또는 public 기준 경로 (예: assets/docs/a.pdf) */
   href: string;
+  /** (선택) 라벨 아래 한 줄 설명 */
+  description?: string;
 }
 
 /** 상세 패널의 인덱스 탭 하나 — 마크다운 본문의 `# 제목` 단위 */
