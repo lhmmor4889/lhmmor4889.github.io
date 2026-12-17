@@ -117,7 +117,7 @@ draft: true                    # (선택) 내용 미완성 표시
   - 위: 제목(최대 두 줄) → 얇은 선. 앞면에 자잘한 `HIGHLIGHTS 01~04` 목록은 두지 않는다 (사용자 지시).
   - 왼쪽(세로 가운데): `KEY METRIC` 라벨 → **큰 디스플레이 지표**(metric, 4.2cqw ≈ 1440px 화면에서 31px · 800 · 포인트색, 최대 3줄) → 한 줄 설명(highlights 첫 줄) → 테두리 `View →` 칩.
   - 오른쪽(40cqw): 표지 `FIG. 00` 과 결을 맞춘 **`FIG. 0N` 업무 흐름 도식** (`FlowFigure`) — 둥근 상자 · 은은한 그리드(좌표계 300×180, 한 칸 30) 위에 노드 3개가 위→아래 화살표로 이어지고, 노드마다 `01~03` 번호 키워드 칩. 마지막(결과) 노드·칩 테두리만 포인트색. 선·노드는 SVG, 칩 글자는 같은 비율 좌표에 얹은 HTML.
-  - 도식 3단계는 md 의 `flow:` (미래융합교육원 CGM·EMR 비정형 데이터 → 15분 타임 버킷 · PostgreSQL → PatchTST · RAG 의사결정지원 / LAIDD 공공 유전체·생명 DB → Python·R 전처리·통계 → BLAST · 분자 모델링 / 우리생명과학 BSL-2 분자진단실 구축 → 조류AI·구제역 qPCR (만점) → SOP 표준화 · KAHIS 보고 / hy GMP 품질실험 (HPLC) → 공정·품질 데이터 기록 → MES·ERP·SAP 현장 피드백). 가짜 대시보드(`PREVIEW`)·스켈레톤은 쓰지 않는다 — 도식은 md 에 적힌 실제 업무 단계만 잇는다.
+  - 도식 3단계는 md 의 `flow:` (미래융합교육원 CGM·식사·활동량 기록 → 15분 타임 버킷 · PostgreSQL → PatchTST · RAG 의사결정지원 / LAIDD 공공 유전체·생명 DB → Python·R 전처리·통계 → BLAST · 분자 모델링 / 우리생명과학 BSL-2 분자진단실 구축 → 조류AI·구제역 qPCR (만점) → SOP 표준화 · KAHIS 보고 / hy GMP 품질실험 (HPLC) → 공정·품질 데이터 기록 → MES·ERP·SAP 현장 피드백). 가짜 대시보드(`PREVIEW`)·스켈레톤은 쓰지 않는다 — 도식은 md 에 적힌 실제 업무 단계만 잇는다.
   - 호버(펼침, `.stack-card[data-active='1']`) 때만 아래쪽 그라데이션 위로 핵심 지표 한 줄(`.face-caption-metric`) + 라임 알약형 `View →` 배지(`.face-caption-view`, 라임 바탕 · 차콜 글자)가 떠오른다.
 
 ### 표지 앞면 (`components/stack/CoverCard.tsx`) — 피그마 표지 시안 (2026-12-11)
